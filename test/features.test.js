@@ -317,11 +317,14 @@ test('sendTo "importInstances" adds a row for every installed instance that has 
         seed: {
             objects: {
                 'system.adapter.admin.0': instance('general'),
+                'system.adapter.backitup.0': instance('general'),
                 'system.adapter.history.0': instance('storage'),
                 'system.adapter.hm-rpc.0': instance('hardware'),
                 'system.adapter.javascript.0': instance('logic'),
                 'system.adapter.pi-agent.0': instance('logic'),
+                'system.adapter.pi-agent.1': instance('logic'),
                 'system.adapter.shelly.0': instance('hardware'),
+                'system.adapter.web.0': instance('general'),
             },
         },
         responses: [],
@@ -339,8 +342,11 @@ test('sendTo "importInstances" adds a row for every installed instance that has 
         native: {
             writeRules: [
                 { scope: 'shelly.0', write: true, confirm: false },
+                { scope: '0_userdata.0', write: false, confirm: false, restart: false },
+                { scope: 'history.0', write: false, confirm: false, restart: false },
                 { scope: 'hm-rpc.0', write: false, confirm: false, restart: false },
                 { scope: 'javascript.0', write: false, confirm: false, restart: false },
+                { scope: 'web.0', write: false, confirm: false, restart: false },
             ],
         },
     });

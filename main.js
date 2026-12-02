@@ -60,6 +60,12 @@ const {
 } = require('./lib/remote-backup');
 const { connectSsh2 } = require('./lib/sftp-ssh2');
 
+/** Adapters whose instances "Add installed instances" leaves out of the table "Write permissions". */
+const SKIPPED_ON_IMPORT = new Set(['admin', 'backitup', 'pi-agent']);
+
+/** The user's own states: no instance, but a scope that "Add installed instances" adds as well. */
+const USERDATA = '0_userdata.0';
+
 /** Commands of the tab "Backup" of the admin page. */
 const BACKUP_COMMANDS = [
     'createBackup',
@@ -607,7 +613,8 @@ class PiAgent extends utils.Adapter {
 
     /**
      * The table "Write permissions" with a row (nothing allowed yet) for every installed instance that has none.
-     * Instances of admin and system tools (adapter type "general" or "storage") and the agent itself are left out.
+     * Instances of admin, backitup and pi-agent (this one and any other) are left out; the user's own states in
+     * 0_userdata.0 come first.
      *
      * @param {unknown} rows rows of the admin page, not saved yet
      * @returns {Promise<{ rows: Array<{ scope: string, write: boolean, confirm: boolean, restart?: boolean }>, added: number }>} table
@@ -619,11 +626,11 @@ class PiAgent extends utils.Adapter {
             startkey: 'system.adapter.',
             endkey: 'system.adapter.香',
         });
-        const added = view.rows
-            .filter(row => !['general', 'storage'].includes(String(row.value?.common?.type)))
+        const instances = view.rows
             .map(row => row.id.slice('system.adapter.'.length))
-            .filter(instance => instance !== this.namespace && !present.has(instance))
-            .sort()
+            .filter(instance => !SKIPPED_ON_IMPORT.has(instance.replace(/\.\d+$/, '')));
+        const added = [USERDATA, ...instances.sort()]
+            .filter(scope => !present.has(scope))
             .map(instance => ({ scope: instance, write: false, confirm: false, restart: false }));
         return { rows: [...table, ...added], added: added.length };
     }

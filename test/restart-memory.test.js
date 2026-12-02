@@ -47,12 +47,13 @@ function settled(agent) {
     return waitFor(async () => !(await call(agent, 'chatHistory')).busy, 'the answer');
 }
 
-test('write rules: "Restart allowed" only for a whole instance, never pi-agent or admin', () => {
+test('write rules: "Restart allowed" only for a whole instance, never pi-agent, admin or 0_userdata.0', () => {
     const rows = [
         { scope: 'telegram.0', restart: true },
         { scope: 'Hm-Rpc.1', write: true, restart: true },
         { scope: 'hue.0.*.on', write: true, restart: true },
         { scope: '0_userdata.0.agent', restart: true },
+        { scope: '0_userdata.0', write: true, restart: true },
         { scope: 'pi-agent.0', restart: true },
         { scope: 'admin.0', restart: true },
         { scope: 'zigbee.0', write: true },
