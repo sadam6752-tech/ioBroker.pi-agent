@@ -650,6 +650,10 @@ the last copy.
     ### **WORK IN PROGRESS**
 -->
 
+### **WORK IN PROGRESS**
+
+- (GermanBluefox) A job that reports by voice no longer writes its report into the voice state itself: its task named the state ("say it on assistant.0.satellites.Salon.tts"), the write needed a confirmation that nobody can give to a job that only speaks, and every morning report began with "could not say it by voice" - while the answer itself was spoken there. The instructions of such a job say that its answer is spoken, and set_state on that state is refused with this hint instead of asking
+
 ### 0.12.8 (2026-11-25)
 
 - (GermanBluefox) get_history asks the history instance that logs the state (its custom settings, e.g. influxdb.0) first, and house_snapshot names the asked states that a history adapter logs instead of the recorder: the gusts of a weather station logged by influxdb were answered as "not recorded"

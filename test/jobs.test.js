@@ -241,6 +241,40 @@ test('voice: spoken by the assistant only with the write permission; a job canno
     await stopAgent(agent);
 });
 
+test('a job that speaks does not write its answer into its voice state itself: no confirmation, spoken once', async () => {
+    const f = await faux();
+    const {
+        agent,
+        db,
+        faux: provider,
+    } = await startAgent({
+        dataDir: tmp(),
+        config: { dryRun: false, writeRules: [{ scope: 'assistant.0.tts', write: true }] },
+        seed: SEED(),
+        // like the morning report on a boat: the task names the state it is spoken on
+        responses: turn(f, 'create_job', {
+            ...WINDOW_JOB,
+            task: `Tell me when the window opens. Say it on ${TTS}.`,
+            notify: ['voice'],
+        }),
+    });
+    await ask(agent, 'tell me by voice when the window opens');
+    const [job] = agent.jobs.list();
+    assert.deepEqual(job.notify, [`voice:${TTS}`]);
+    assert.match(agent.jobInstructions(job), /speaks your answer on assistant\.0\.tts\.text itself/);
+
+    provider.setResponses(turn(f, 'set_state', { id: TTS, val: 'Window open.' }, 'Window open.'));
+    await agent.onStateChange(WINDOW, { val: true, ack: true, ts: 2 });
+    await waitFor(async () => db.writes.some(([id]) => id === TTS), 'the spoken text');
+    assert.deepEqual(
+        db.writes.filter(([id]) => id === TTS),
+        [[TTS, 'Vacation: Window open.']],
+    );
+    assert.ok(agent.logs.some(([, m]) => /set_state .* not written: the answer of the job is spoken there/.test(m)));
+    assert.ok(!agent.logs.some(([, m]) => /confirmation .* needed/.test(m)), 'nobody was asked');
+    await stopAgent(agent);
+});
+
 test(`a job woken more than ${MAX_WAKES_PER_DAY} times a day is paused; resume_job starts it again`, async () => {
     const f = await faux();
     const { agent, faux: provider } = await startAgent({

@@ -155,6 +155,8 @@ export interface Policy {
         stop: (caller: unknown, id: unknown) => Promise<string>;
         resume: (caller: unknown, id: unknown) => Promise<string>;
         isJob: (conversationId: unknown) => boolean;
+        /** The states a job speaks its answers on; [] for a conversation that is no job. */
+        voiceStates: (conversationId: unknown) => string[];
     };
     /** Reminders and scheduled writes of a conversation (live tasks of the harness). */
     scheduled?: {
