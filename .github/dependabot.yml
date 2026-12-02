@@ -12,6 +12,12 @@ updates:
     open-pull-requests-limit: 15
     cooldown:
       default-days: 7
+    # The pi packages share their types and must move together: bumped one by one, the tree holds two versions of the
+    # shared types and tsc fails (Dependabot PRs #12-#17 and #19-#23). One PR for the whole set instead.
+    groups:
+      earendil-works:
+        patterns:
+          - '@earendil-works/*'
     ignore:
       - dependency-name: '@types/node'
         update-types:
