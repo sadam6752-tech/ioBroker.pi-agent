@@ -650,7 +650,7 @@ the last copy.
     ### **WORK IN PROGRESS**
 -->
 
-### **WORK IN PROGRESS**
+### 0.12.9 (2026-12-02)
 
 - (GermanBluefox) A job that reports by voice no longer writes its report into the voice state itself: its task named the state ("say it on assistant.0.satellites.Salon.tts"), the write needed a confirmation that nobody can give to a job that only speaks, and every morning report began with "could not say it by voice" - while the answer itself was spoken there. The instructions of such a job say that its answer is spoken, and set_state on that state is refused with this hint instead of asking
 - (sadam6752-tech) **Add installed instances** in the write permissions now adds every installed instance except admin, backitup and pi-agent, and also `0_userdata.0`; before, instances of the adapter types "general" and "storage" (web, discovery, influxdb, history, recorder ...) were left out too
@@ -672,10 +672,6 @@ the last copy.
 ### 0.12.5 (2026-11-21)
 
 - (sadam6752-tech) Voice messages in several languages: a chat chooses the language of its voice messages with a message `ru`, `de`, `en` (or `/ru`), kept until the next one and over restarts; without one the language of the settings applies, and with an empty field the language of the system (before, an empty field let the server decide). Canary needs the language told: a Russian voice message came back as "(nothing recognized)" while the system language is German
-
-### 0.12.4 (2026-11-21)
-
-- (sadam6752-tech) The instructions name the commands of each instance that describes itself (at most 12, e.g. `movieswipe.0 (suggest, search, …, openInLampa)`), so the agent finds the instance by what it can do: "open it in Lampa" led to nothing while only the name movieswipe.0 was listed
 
 Older changes are listed in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 
