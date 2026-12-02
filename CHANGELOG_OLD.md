@@ -1,5 +1,9 @@
 # Older Changelog
 
+### 0.12.5 (2026-11-21)
+
+- (sadam6752-tech) Voice messages in several languages: a chat chooses the language of its voice messages with a message `ru`, `de`, `en` (or `/ru`), kept until the next one and over restarts; without one the language of the settings applies, and with an empty field the language of the system (before, an empty field let the server decide). Canary needs the language told: a Russian voice message came back as "(nothing recognized)" while the system language is German
+
 ### 0.12.4 (2026-11-21)
 
 - (sadam6752-tech) The instructions name the commands of each instance that describes itself (at most 12, e.g. `movieswipe.0 (suggest, search, …, openInLampa)`), so the agent finds the instance by what it can do: "open it in Lampa" led to nothing while only the name movieswipe.0 was listed
