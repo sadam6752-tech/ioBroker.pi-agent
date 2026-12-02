@@ -1,72 +1,72 @@
 {
-	"name": "iobroker.pi-agent",
-	"version": "0.12.8",
-	"description": "Durable LLM agent for ioBroker: crash-safe tool calls, write allowlist, idempotent triggers.",
-	"author": {
-		"name": "Alex",
-		"email": "sadam6752@gmail.com"
-	},
-	"homepage": "https://github.com/sadam6752-tech/ioBroker.pi-agent",
-	"license": "MIT",
-	"keywords": [
-		"ioBroker",
-		"agent",
-		"llm",
-		"automation"
-	],
-	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/sadam6752-tech/ioBroker.pi-agent.git"
-	},
-	"engines": {
-		"node": ">=22.19.0"
-	},
-	"dependencies": {
-		"@earendil-works/chord": "1.5.2",
-		"@earendil-works/pi-ai": "1.5.2",
-		"@earendil-works/pi-codemode": "1.5.2",
-		"@earendil-works/pi-durable": "1.5.2",
-		"@earendil-works/pi-schema": "1.5.2",
-		"@iobroker/adapter-core": "^3.4.3",
-		"ssh2": "^1.17.0"
-	},
-	"devDependencies": {
-		"@alcalzone/release-script": "^5.2.1",
-		"@alcalzone/release-script-plugin-iobroker": "^5.2.0",
-		"@alcalzone/release-script-plugin-license": "^5.2.2",
-		"@alcalzone/release-script-plugin-manual-review": "^5.2.0",
-		"@iobroker/adapter-dev": "^1.5.0",
-		"@iobroker/dev-server": "^0.8.0",
-		"@iobroker/eslint-config": "^2.3.4",
-		"@iobroker/testing": "^6.3.2",
-		"@tsconfig/node22": "^22.0.5",
-		"@types/node": "^22.0.0"
-	},
-	"main": "main.js",
-	"files": [
-		"admin/",
-		"lib/",
-		"io-package.json",
-		"LICENSE",
-		"main.js"
-	],
-	"scripts": {
-		"test:js": "node --test test/unit.test.js test/harness.test.js test/providers.test.js test/deepseek.test.js test/main.test.js test/telegram.test.js test/telegram-flow.test.js test/max-flow.test.js test/admin-chat.test.js test/credentials.test.js test/backup.test.js test/store.test.js test/features.test.js test/time.test.js test/system-ai.test.js test/purge.test.js test/restart-memory.test.js test/send-to.test.js test/adapter-help.test.js test/rooms.test.js test/planned.test.js test/scheduler.test.js test/updates.test.js test/text-confirmation.test.js test/scripts.test.js test/jobs.test.js test/codemode.test.js test/limits.test.js test/speech.test.js test/images.test.js test/photos.test.js test/satellite.test.js test/docs.test.js test/answer-language.test.js test/spoken-values.test.js test/context-size.test.js test/recorder.test.js test/adapter-knowledge.test.js test/help-registry.test.js",
-		"test:unit": "npm run test:js",
-		"test:package": "mocha test/package.js --exit",
-		"test:integration": "mocha test/integration.js --exit --config test/mocharc.custom.json",
-		"test": "npm run test:js && npm run test:package",
-		"lint": "eslint .",
-		"check": "tsc --noEmit",
-		"translate": "translate-adapter",
-		"i18n": "node tools/build-i18n.js",
-		"release": "release-script",
-		"dev": "dev-server watch default",
-		"dev:run": "dev-server run default",
-		"dev:debug": "dev-server debug default"
-	},
-	"bugs": {
-		"url": "https://github.com/sadam6752-tech/ioBroker.pi-agent/issues"
-	},
-	"readmeFilename": "README.md"
+  "name": "iobroker.pi-agent",
+  "version": "0.12.8",
+  "description": "Durable LLM agent for ioBroker: crash-safe tool calls, write allowlist, idempotent triggers.",
+  "author": {
+    "name": "Alex",
+    "email": "sadam6752@gmail.com"
+  },
+  "homepage": "https://github.com/sadam6752-tech/ioBroker.pi-agent",
+  "license": "MIT",
+  "keywords": [
+    "ioBroker",
+    "agent",
+    "llm",
+    "automation"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sadam6752-tech/ioBroker.pi-agent.git"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "dependencies": {
+    "@earendil-works/chord": "1.5.2",
+    "@earendil-works/pi-ai": "1.5.2",
+    "@earendil-works/pi-codemode": "1.5.2",
+    "@earendil-works/pi-durable": "1.5.2",
+    "@earendil-works/pi-schema": "1.5.2",
+    "@iobroker/adapter-core": "^3.4.3",
+    "ssh2": "^1.17.0"
+  },
+  "devDependencies": {
+    "@alcalzone/release-script": "^5.2.1",
+    "@alcalzone/release-script-plugin-iobroker": "^5.2.0",
+    "@alcalzone/release-script-plugin-license": "^5.2.2",
+    "@alcalzone/release-script-plugin-manual-review": "^5.2.0",
+    "@iobroker/adapter-dev": "^1.5.0",
+    "@iobroker/dev-server": "^0.8.0",
+    "@iobroker/eslint-config": "^2.3.4",
+    "@iobroker/testing": "^6.3.4",
+    "@tsconfig/node22": "^22.0.5",
+    "@types/node": "^22.0.0"
+  },
+  "main": "main.js",
+  "files": [
+    "admin/",
+    "lib/",
+    "io-package.json",
+    "LICENSE",
+    "main.js"
+  ],
+  "scripts": {
+    "test:js": "node --test test/unit.test.js test/harness.test.js test/providers.test.js test/deepseek.test.js test/main.test.js test/telegram.test.js test/telegram-flow.test.js test/max-flow.test.js test/admin-chat.test.js test/credentials.test.js test/backup.test.js test/store.test.js test/features.test.js test/time.test.js test/system-ai.test.js test/purge.test.js test/restart-memory.test.js test/send-to.test.js test/adapter-help.test.js test/rooms.test.js test/planned.test.js test/scheduler.test.js test/updates.test.js test/text-confirmation.test.js test/scripts.test.js test/jobs.test.js test/codemode.test.js test/limits.test.js test/speech.test.js test/images.test.js test/photos.test.js test/satellite.test.js test/docs.test.js test/answer-language.test.js test/spoken-values.test.js test/context-size.test.js test/recorder.test.js test/adapter-knowledge.test.js test/help-registry.test.js",
+    "test:unit": "npm run test:js",
+    "test:package": "mocha test/package.js --exit",
+    "test:integration": "mocha test/integration.js --exit --config test/mocharc.custom.json",
+    "test": "npm run test:js && npm run test:package",
+    "lint": "eslint .",
+    "check": "tsc --noEmit",
+    "translate": "translate-adapter",
+    "i18n": "node tools/build-i18n.js",
+    "release": "release-script",
+    "dev": "dev-server watch default",
+    "dev:run": "dev-server run default",
+    "dev:debug": "dev-server debug default"
+  },
+  "bugs": {
+    "url": "https://github.com/sadam6752-tech/ioBroker.pi-agent/issues"
+  },
+  "readmeFilename": "README.md"
 }
