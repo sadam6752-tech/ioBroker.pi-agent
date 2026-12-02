@@ -35,7 +35,7 @@ const { autoBackupDelay } = require('./lib/backup-schedule');
 const { queuedPurges, queuePurge, purgeQueued } = require('./lib/purge');
 const { createMemory } = require('./lib/memory');
 const { createWatches } = require('./lib/watches');
-const { createJobs, localDay, MAX_WAKES_PER_DAY, CONVERSATION_DAYS } = require('./lib/jobs');
+const { createJobs, localDay, voiceStatesOf, MAX_WAKES_PER_DAY, CONVERSATION_DAYS } = require('./lib/jobs');
 const { createLimits } = require('./lib/limits');
 const { findLogFile } = require('./lib/diagnostics');
 const {
@@ -857,6 +857,7 @@ class PiAgent extends utils.Adapter {
                     stop: (caller, id) => this.stopJob(caller, id),
                     resume: (caller, id) => this.resumeJob(caller, id),
                     isJob: conversationId => Boolean(this.jobs.byConversation(conversationId)),
+                    voiceStates: conversationId => voiceStatesOf(this.jobs.byConversation(conversationId)),
                 },
                 scheduled: {
                     tasks: conversationId => this.plannedTasks(conversationId),
@@ -1518,15 +1519,22 @@ class PiAgent extends utils.Adapter {
     /**
      * The instructions of a job's conversation: its task and how it answers.
      *
-     * @param {{ id: string, name: string, task: string }} job the job
+     * @param {{ id: string, name: string, task: string, notify?: string[] }} job the job
      * @returns {string} instructions
      */
     jobInstructions(job) {
+        const voice = voiceStatesOf(job);
         return [
             `You are the background job "${job.name}" (id ${job.id}) of the ioBroker agent. The user gave you this task:`,
             job.task,
             'You are woken up when one of your triggers fires; the message tells which one and when. Read the states you need with the tools, then decide.',
             `Your answer is sent to the user as a message (messenger, admin chat or spoken by a voice assistant): short and plain, in the language of the task. When nothing needs to be told (e.g. a false alarm, or the task says to stay quiet in this case), answer exactly ${SILENT} and nothing else.`,
+            // A task often names the state it should be spoken on ("say it on assistant.0.….tts"): the model then wrote
+            // it there itself, a write of a job needs a confirmation nobody can give, and the report began with "could
+            // not say it by voice" - while the answer itself was spoken there.
+            voice.length
+                ? `The adapter speaks your answer on ${voice.join(', ')} itself: never write the text there with set_state, just answer with it.`
+                : '',
             'Every action (set_state, schedule_set_state, send_to, restart_instance, update_adapter, scripts) is asked to the user with yes/no first, so do only what the task asks for. A refused or unanswered question is not repeated at the next wake-up unless the situation changed.',
             `When the task is complete (e.g. something that should be told once has happened), call stop_job with id ${job.id}. You cannot create jobs.`,
             this.recorderInstance
