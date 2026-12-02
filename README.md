@@ -633,6 +633,10 @@ contain. The tab **Backup** saves them where it does:
   ones; backups made by hand and safety copies are never deleted.
 - **Restore** replaces the conversations by the chosen backup and restarts the instance. The current conversations
   are saved first as a safety copy (`pi-agent-prerestore-….sqlite.gz`). Requests that were waiting are dropped.
+- **Before a library update**: the first start with another version of the store library (Pi Durable) saves the
+  conversations first (`pi-agent-preupgrade-….sqlite.gz`, never deleted automatically). Newer versions of the
+  library may write the store in a format that older pi-agent versions cannot read; this copy is the way back. If
+  the copy fails, the store is not opened and the start is tried again at the next start.
 - **Copy to an external server (SFTP)**: every backup is also copied to another computer, e.g. a NAS, with the SFTP
   protocol itself (no mount, no sudo). The upload is written as `.part` and renamed when it is complete; the
   fingerprint of the server can be pinned. Use a user that may only write into the target directory. The file holds
@@ -652,6 +656,8 @@ the last copy.
 
 ### **WORK IN PROGRESS**
 
+- (sadam6752-tech) The pi libraries (chord, pi-ai, pi-codemode, pi-durable, pi-schema) are updated from 1.5.2 to 1.7.0 together: newer models of the providers (e.g. GPT-6.2 Sol and Astra for OpenAI), more temporary provider errors are retried, and fixes of the providers
+- (sadam6752-tech) **No way back without the backup:** Pi Durable 1.6.0 and later write the conversation store in a new format (tool calls v4, model requests v3) that pi-agent 0.12.x cannot use correctly: a tool call or model request that is still open is blocked there (`task_too_old`). At the first start of this version the conversations are therefore saved automatically before the store is converted, as `pi-agent.0.storage/backups/pi-agent-preupgrade-<time>.sqlite.gz` (never deleted automatically); without that copy the store is not opened. To go back to 0.12.x, install it and restore this backup in the tab **Backup**; conversations since the update are lost then
 - (GermanBluefox) A job that reports by voice no longer writes its report into the voice state itself: its task named the state ("say it on assistant.0.satellites.Salon.tts"), the write needed a confirmation that nobody can give to a job that only speaks, and every morning report began with "could not say it by voice" - while the answer itself was spoken there. The instructions of such a job say that its answer is spoken, and set_state on that state is refused with this hint instead of asking
 - (sadam6752-tech) **Add installed instances** in the write permissions now adds every installed instance except admin, backitup and pi-agent, and also `0_userdata.0`; before, instances of the adapter types "general" and "storage" (web, discovery, influxdb, history, recorder ...) were left out too
 

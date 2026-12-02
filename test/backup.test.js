@@ -15,6 +15,9 @@ const { startServer } = require('./helpers/sftp-server');
 const {
     BACKUP_DIR,
     RESTORE_FILE,
+    STORE_VERSION_FILE,
+    storeNeedsUpgradeBackup,
+    recordStoreVersion,
     backupName,
     isBackupName,
     sortBackupsNewestFirst,
@@ -173,6 +176,51 @@ test('tab Backup: create, list, restore with a safety copy, and the restore at t
     assert.ok(second.agent.logs.some(([, msg]) => msg.includes('Conversations restored from a backup')));
     assert.equal(fs.existsSync(path.join(dataDir, RESTORE_FILE)), false);
     await stopAgent(second.agent);
+});
+
+test('storeNeedsUpgradeBackup: only an existing store last opened by another (or an unrecorded) Pi Durable version', () => {
+    const dir = tmp();
+    assert.deepEqual(storeNeedsUpgradeBackup(dir, '1.7.0'), { backup: false, previous: null }, 'no store yet');
+    smallStore(dir);
+    assert.deepEqual(storeNeedsUpgradeBackup(dir, '1.7.0'), { backup: true, previous: null }, 'pi-agent 0.12.x');
+    recordStoreVersion(dir, '1.7.0');
+    assert.equal(fs.readFileSync(path.join(dir, STORE_VERSION_FILE), 'utf8'), '1.7.0\n');
+    assert.deepEqual(storeNeedsUpgradeBackup(dir, '1.7.0'), { backup: false, previous: '1.7.0' });
+    assert.deepEqual(storeNeedsUpgradeBackup(dir, '1.8.0'), { backup: true, previous: '1.7.0' });
+    assert.ok(isBackupName(backupName('preupgrade')));
+    assert.match(backupLabel(backupName('preupgrade'), 1), /before library update/);
+    assert.deepEqual(selectLocalBackupsToPrune([backupName('preupgrade')], 1), [], 'never pruned');
+});
+
+test('first start with another Pi Durable version: the store is saved once before it is opened', async () => {
+    const f = await faux();
+    const dataDir = tmp();
+    const fresh = await startAgent({ dataDir, responses: [f.fauxAssistantMessage('hi')] });
+    assert.equal(
+        Object.keys(fresh.agent.files || {}).some(k => k.includes('pi-agent-preupgrade-')),
+        false,
+        'a new installation has nothing to save',
+    );
+    await stopAgent(fresh.agent);
+    assert.ok(fs.existsSync(path.join(dataDir, STORE_VERSION_FILE)), 'the version is recorded');
+
+    // the store of pi-agent 0.12.x: no recorded version
+    fs.rmSync(path.join(dataDir, STORE_VERSION_FILE));
+    const upgraded = await startAgent({ dataDir, responses: [f.fauxAssistantMessage('hi')] });
+    assert.ok(
+        Object.keys(upgraded.agent.files || {}).some(k => k.includes('pi-agent-preupgrade-')),
+        'saved before the store is opened',
+    );
+    assert.ok(upgraded.agent.logs.some(([, msg]) => msg.includes('Older pi-agent versions cannot open')));
+    await stopAgent(upgraded.agent);
+
+    const again = await startAgent({ dataDir, responses: [f.fauxAssistantMessage('hi')] });
+    assert.equal(
+        Object.keys(again.agent.files || {}).some(k => k.includes('pi-agent-preupgrade-')),
+        false,
+        'only at the first start',
+    );
+    await stopAgent(again.agent);
 });
 
 test('automatic backup: off by default, planned with an interval, the timer ends with the instance', async () => {

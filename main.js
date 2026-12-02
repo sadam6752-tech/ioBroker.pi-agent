@@ -22,6 +22,8 @@ const { openStore } = require('./lib/store');
 const {
     BACKUP_DIR,
     STORE_FILE,
+    storeNeedsUpgradeBackup,
+    recordStoreVersion,
     backupName,
     isBackupName,
     sortBackupsNewestFirst,
@@ -32,6 +34,8 @@ const {
     applyPendingRestore,
 } = require('./lib/backup');
 const { autoBackupDelay } = require('./lib/backup-schedule');
+/** Version of Pi Durable, the library that writes the conversation store. */
+const PI_DURABLE_VERSION = String(require('@earendil-works/pi-durable/package.json').version);
 const { queuedPurges, queuePurge, purgeQueued } = require('./lib/purge');
 const { createMemory } = require('./lib/memory');
 const { createWatches } = require('./lib/watches');
@@ -513,6 +517,31 @@ class PiAgent extends utils.Adapter {
     }
 
     /**
+     * Before the first start with another Pi Durable version, save the store: Pi Durable 1.6.0 and later write a
+     * format the previous versions cannot open, so this copy is the only way back to an older pi-agent (restore it
+     * there). Without the copy the store is not opened: the start fails and is tried again at the next start.
+     */
+    async backupBeforeUpgrade() {
+        const { backup, previous } = storeNeedsUpgradeBackup(
+            utils.getAbsoluteInstanceDataDir(this),
+            PI_DURABLE_VERSION,
+        );
+        if (!backup) {
+            return;
+        }
+        try {
+            await this.createBackup('preupgrade');
+        } catch (e) {
+            throw new Error(
+                `The conversation store is not opened with Pi Durable ${PI_DURABLE_VERSION}: the backup before the update failed (${e.message})`,
+            );
+        }
+        this.log.info(
+            `Pi Durable ${previous || 'of pi-agent 0.12.x or older'} -> ${PI_DURABLE_VERSION}: the conversations were saved before the store is converted. Older pi-agent versions cannot open the converted store; to go back, install the older version and restore this backup.`,
+        );
+    }
+
+    /**
      * Versions 0.0.1-0.0.4 declared "supportedMessages": {"custom": false}. When that object exists, js-controller
      * ignores common.messagebox and subscribes to messages only if one of its values is true - so sendTo never
      * arrived. An update does not remove the key from an existing instance object, so it is set to null here, once
@@ -888,6 +917,7 @@ class PiAgent extends utils.Adapter {
         } catch {
             // an unreadable list is dropped later by resumePending
         }
+        await this.backupBeforeUpgrade();
         await this.purgeConversations();
         this.trimPictures();
         const { storage, migrated } = await openStore(utils.getAbsoluteInstanceDataDir(this), this.context, {
@@ -900,6 +930,7 @@ class PiAgent extends utils.Adapter {
         }
         const settings = this.harnessSettings(models, provider, modelId);
         this.harness = await durable.Harness.open(storage, { models, registry, settings }, this.context);
+        recordStoreVersion(utils.getAbsoluteInstanceDataDir(this), PI_DURABLE_VERSION);
 
         this.model = { provider, modelId };
         this.root = await this.harness.root(this.context, { agent: { model: this.model } });
@@ -1970,7 +2001,8 @@ class PiAgent extends utils.Adapter {
     /**
      * Save a backup of the conversations in the storage folder and, when switched on, copy it to the SFTP server.
      *
-     * @param {'manual' | 'auto' | 'prerestore' | 'prepurge'} kind made by hand, automatic, or safety copy before a restore or a deletion
+     * @param {'manual' | 'auto' | 'prerestore' | 'prepurge' | 'preupgrade'} kind made by hand, automatic, or safety copy
+     *     before a restore, a deletion or the first start with another Pi Durable version
      * @returns {Promise<string>} what was done, for the log and the admin page
      */
     async createBackup(kind) {
