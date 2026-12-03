@@ -659,7 +659,7 @@ the last copy.
     ### **WORK IN PROGRESS**
 -->
 
-### **WORK IN PROGRESS**
+### 0.13.1 (2026-12-03)
 
 - (sadam6752-tech) Telegram: a pressed inline button of another adapter or script (e.g. the poster buttons of movieswipe) is no longer answered as a chat message; the telegram adapter writes the button data to `communicate.request` like a message
 
@@ -682,10 +682,6 @@ the last copy.
 
 - (sadam6752-tech) Code mode: `send_to` gives a script the answer of the adapter as a value, `{sent, instance, answer, note}`, instead of the text "Sent. Answer of …: {…}"; a script read `stations` of that text and found none. The chat keeps the text
 - (sadam6752-tech) The pi libraries (chord, pi-ai, pi-codemode, pi-durable, pi-schema) are updated from 1.5.0 to 1.5.2 together
-
-### 0.12.6 (2026-11-21)
-
-- (sadam6752-tech) A request the model could not answer names the cause: "Request not answered (model_error: <error text of the model API>)" instead of only "model_error", in the chat, in the answer of sendTo and in the log
 
 Older changes are listed in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 

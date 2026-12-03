@@ -1,8 +1,21 @@
 {
 	"common": {
 		"name": "pi-agent",
-		"version": "0.13.0",
+		"version": "0.13.1",
 		"news": {
+			"0.13.1": {
+				"en": "Telegram: a pressed inline button of another adapter or script (e.g. the poster buttons of movieswipe) is no longer answered as a chat message",
+				"de": "Telegram: Ein gedrückter Inline-Button eines anderen Adapters oder Skripts (z. B. die Poster-Buttons von movieswipe) wird nicht mehr als Chatnachricht beantwortet",
+				"ru": "Telegram: нажатие inline-кнопки другого адаптера или скрипта (например, кнопки под постерами movieswipe) больше не обрабатывается как сообщение в чате",
+				"pt": "Telegram: um botão inline pressionado de outro adaptador ou script (por exemplo, os botões dos pôsteres do movieswipe) já não é respondido como mensagem de chat",
+				"nl": "Telegram: een ingedrukte inline-knop van een andere adapter of een ander script (bijv. de posterknoppen van movieswipe) wordt niet meer als chatbericht beantwoord",
+				"fr": "Telegram : un bouton inline pressé d'un autre adaptateur ou script (p. ex. les boutons des affiches de movieswipe) n'est plus traité comme un message de chat",
+				"it": "Telegram: un pulsante inline premuto di un altro adattatore o script (ad es. i pulsanti delle locandine di movieswipe) non riceve più risposta come messaggio di chat",
+				"es": "Telegram: un botón inline pulsado de otro adaptador o script (p. ej., los botones de los pósteres de movieswipe) ya no se responde como mensaje de chat",
+				"pl": "Telegram: naciśnięty przycisk inline innego adaptera lub skryptu (np. przyciski plakatów movieswipe) nie jest już traktowany jako wiadomość czatu",
+				"uk": "Telegram: натискання inline-кнопки іншого адаптера чи скрипта (наприклад, кнопки під постерами movieswipe) більше не обробляється як повідомлення в чаті",
+				"zh-cn": "Telegram：其他适配器或脚本的内联按钮（例如 movieswipe 海报按钮）被按下后，不再被当作聊天消息回复"
+			},
 			"0.13.0": {
 				"en": "The pi libraries are updated from 1.5.2 to 1.7.0: newer provider models (e.g. GPT-6.2), more provider errors retried. No way back without the backup: the conversation store gets a new format that 0.12.x cannot use; at the first start the conversations are saved automatically as pi-agent-preupgrade-….sqlite.gz, restore it after installing 0.12.x to go back",
 				"de": "Die pi-Bibliotheken sind von 1.5.2 auf 1.7.0 aktualisiert: neuere Modelle der Anbieter (z. B. GPT-6.2), mehr Anbieterfehler werden wiederholt. Kein Weg zurück ohne Sicherung: der Speicher der Gespräche bekommt ein neues Format, das 0.12.x nicht nutzen kann; beim ersten Start werden die Gespräche automatisch als pi-agent-preupgrade-….sqlite.gz gesichert, für den Weg zurück nach der Installation von 0.12.x wiederherstellen",
@@ -80,19 +93,6 @@
 				"pl": "Wiadomości głosowe w kilku językach: czat wybiera język swoich wiadomości głosowych wiadomością ru, de lub en (także /ru); bez niej obowiązuje język z ustawień, a w przeciwnym razie język systemu",
 				"uk": "Голосові повідомлення кількома мовами: чат вибирає мову голосових повідомленням ru, de або en (також /ru); без нього діє мова з налаштувань, інакше мова системи",
 				"zh-cn": "多语言语音消息：聊天中发送 ru、de 或 en（也可 /ru）即可选择语音消息的语言；未选择时使用设置中的语言，否则使用系统语言"
-			},
-			"0.12.4": {
-				"en": "The instructions name the commands of each adapter that describes itself, so the agent finds the right adapter by what it can do, e.g. \"open it in Lampa\" leads to movieswipe (openInLampa) without reading its help first.",
-				"de": "Die Anweisungen nennen die Befehle jedes Adapters, der sich selbst beschreibt, sodass der Agent den passenden Adapter an seinen Fähigkeiten erkennt, z. B. führt „öffne es in Lampa“ ohne vorheriges Lesen der Hilfe zu movieswipe (openInLampa).",
-				"ru": "В инструкциях агента теперь перечислены команды каждого адаптера со справкой, поэтому агент находит нужный адаптер по тому, что он умеет: например, «открой в Лампе» ведёт к movieswipe (openInLampa) без предварительного чтения справки.",
-				"pt": "As instruções indicam os comandos de cada adaptador que se descreve a si próprio, para que o agente encontre o adaptador certo pelo que ele sabe fazer, p. ex. \"abre no Lampa\" leva ao movieswipe (openInLampa) sem ler primeiro a ajuda.",
-				"nl": "De instructies noemen de opdrachten van elke adapter die zichzelf beschrijft, zodat de agent de juiste adapter vindt aan wat hij kan, bijv. \"open het in Lampa\" leidt naar movieswipe (openInLampa) zonder eerst de hulp te lezen.",
-				"fr": "Les instructions indiquent les commandes de chaque adaptateur qui se décrit lui-même, afin que l'agent trouve le bon adaptateur selon ce qu'il sait faire, p. ex. « ouvre-le dans Lampa » mène à movieswipe (openInLampa) sans lire d'abord son aide.",
-				"it": "Le istruzioni indicano i comandi di ogni adattatore che si descrive da sé, così l'agente trova l'adattatore giusto in base a ciò che sa fare, ad es. \"aprilo in Lampa\" porta a movieswipe (openInLampa) senza leggere prima l'aiuto.",
-				"es": "Las instrucciones nombran los comandos de cada adaptador que se describe a sí mismo, de modo que el agente encuentra el adaptador adecuado por lo que sabe hacer, p. ej. «ábrelo en Lampa» lleva a movieswipe (openInLampa) sin leer antes su ayuda.",
-				"pl": "Instrukcje podają polecenia każdego adaptera, który sam się opisuje, dzięki czemu agent znajduje właściwy adapter po tym, co potrafi, np. „otwórz to w Lampie” prowadzi do movieswipe (openInLampa) bez wcześniejszego czytania pomocy.",
-				"uk": "В інструкціях агента тепер наведено команди кожного адаптера з довідкою, тож агент знаходить потрібний адаптер за тим, що він уміє: наприклад, «відкрий у Лампі» веде до movieswipe (openInLampa) без попереднього читання довідки.",
-				"zh-cn": "指令中现在会列出每个自带说明的适配器的命令，因此代理能根据功能找到合适的适配器，例如“在 Lampa 中打开”会直接找到 movieswipe（openInLampa），无需先阅读其帮助。"
 			}
 		},
 		"titleLang": {
