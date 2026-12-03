@@ -265,6 +265,11 @@ Messenger adapters that can only send (e.g. WhatsApp, Signal, Pushover) cannot b
 - A message that the messenger adapter delivers twice is answered once.
 - Long answers are split into several messages.
 - **Telegram:** Markdown of the model is sent as Telegram HTML (bold, italic, code, links).
+- **Telegram buttons:** a pressed inline button arrives in `communicate.request` like a message. pi-agent ignores it:
+  its own confirmation buttons are answered through `ask`, buttons of other adapters and scripts are theirs. A button
+  is recognized by the raw update (`communicate.requestRaw`, setting "Store raw request" of the telegram adapter) or,
+  without it, by its data such as `movieswipe:lampa:123` (a name, a colon, no spaces); a typed message of that shape
+  is ignored too.
 - **MAX** (adapter `max` 0.1.12 or newer): answers are plain text. In a private dialog the answer goes to the user, in
   a group to the group. MAX has no "ask", so a confirmation sends callback buttons; the pressed button comes back as
   `communicate.request`, is answered with `answerCallback` and never reaches the model.
@@ -653,6 +658,10 @@ the last copy.
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### **WORK IN PROGRESS**
+
+- (sadam6752-tech) Telegram: a pressed inline button of another adapter or script (e.g. the poster buttons of movieswipe) is no longer answered as a chat message; the telegram adapter writes the button data to `communicate.request` like a message
 
 ### 0.13.0 (2026-12-02)
 

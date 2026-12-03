@@ -510,3 +510,46 @@ test('sendTo "testSpeech" checks the unsaved form; OpenRouter without any key sa
     assert.match(noUrl.error, /no server URL/);
     await stopAgent(agent);
 });
+
+test('a pressed inline button of another adapter does not reach the model; a typed message does', async () => {
+    const f = await faux();
+    const {
+        agent,
+        db,
+        faux: provider,
+    } = await startAgent({
+        dataDir: tmp(),
+        config: { messengers: [{ ...CONFIG.messengers[0], prefix: '' }] },
+        responses: [f.fauxAssistantMessage('Hi'), f.fauxAssistantMessage('Not for me')],
+    });
+    // movieswipe's poster button, as the telegram adapter writes a callback query (raw update stored)
+    const data = 'movieswipe:lampa:tmdb-tv-299167';
+    const callback = { id: '9', chat_instance: '-1', data, from: { id: 1 }, message: { message_id: 40 } };
+    db.setState(`${TG}.communicate.requestRaw`, { val: JSON.stringify(callback), ack: true });
+    await receive(agent, db, { chatId: 100, userId: 1, messageId: 40, name: 'Alex', text: data });
+    // the same without the raw update ("Store raw request" off): decided by the shape of the text
+    db.setState(`${TG}.communicate.requestRaw`, { val: '', ack: true });
+    await receive(agent, db, { chatId: 100, userId: 1, messageId: 41, name: 'Alex', text: 'pi-agent:yes' });
+    assert.equal(provider.state.callCount, 0);
+    assert.deepEqual(sentToTelegram(agent), []);
+
+    await receive(agent, db, { chatId: 100, userId: 1, messageId: 42, name: 'Alex', text: 'hi' });
+    assert.equal(provider.state.callCount, 1);
+    assert.deepEqual(sentToTelegram(agent), [{ text: 'Hi', chatId: '100', parse_mode: 'HTML' }]);
+    await stopAgent(agent);
+});
+
+test('isButtonPress: raw callback query, raw message, or the shape of the text', () => {
+    const { isButtonPress } = require('../lib/messengers');
+    const callback = JSON.stringify({ id: '1', chat_instance: '5', data: 'x:y', message: { message_id: 7 } });
+    assert.equal(isButtonPress(callback, 7, 'x:y'), true);
+    // a typed message whose raw update is current: never a button, whatever it looks like
+    assert.equal(isButtonPress(JSON.stringify({ message_id: 8, text: 'note:done' }), 8, 'note:done'), false);
+    // an old raw value (another message) leaves it to the text
+    assert.equal(isButtonPress(callback, 9, 'movieswipe:lampa:tmdb-1'), true);
+    assert.equal(isButtonPress(callback, 9, 'what is on tv?'), false);
+    for (const text of ['https://example.com/a', '10:30', 'turn on: the lamp', 'hello']) {
+        assert.equal(isButtonPress(undefined, 1, text), false, text);
+    }
+    assert.equal(isButtonPress(undefined, 1, 'pi-agent:no'), true);
+});
