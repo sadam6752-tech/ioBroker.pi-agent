@@ -677,7 +677,7 @@ the last copy.
     ### **WORK IN PROGRESS**
 -->
 
-### **WORK IN PROGRESS**
+### 0.14.1 (2026-12-08)
 
 - (sadam6752-tech) With a context limit (Tokens per request) a conversation is summarised after the answer, in the background, instead of before the request: a voice request that crossed the limit no longer waits 8-10 s for the summary. Before the answer only when the context would not fit the window of the model; a request during a running summary is answered with the old history. The debug log tells how long a summary took
 - (sadam6752-tech) `remind_me` has an optional `notify` (`here`, `voice`, `messenger`, `admin`, the same words as `create_job`): a reminder asked on a voice satellite can be sent to the messenger chat ("send me in Telegram in one minute") instead of becoming a timer on the satellite, and one asked in a messenger chat can be spoken by the voice assistant. The target is kept with the reminder (survives restarts) and shown by `list_scheduled`; without a configured messenger the model gets a clear error
@@ -699,11 +699,6 @@ the last copy.
 
 - (GermanBluefox) A job that reports by voice no longer writes its report into the voice state itself: its task named the state ("say it on assistant.0.satellites.Salon.tts"), the write needed a confirmation that nobody can give to a job that only speaks, and every morning report began with "could not say it by voice" - while the answer itself was spoken there. The instructions of such a job say that its answer is spoken, and set_state on that state is refused with this hint instead of asking
 - (sadam6752-tech) **Add installed instances** in the write permissions now adds every installed instance except admin, backitup and pi-agent, and also `0_userdata.0`; before, instances of the adapter types "general" and "storage" (web, discovery, influxdb, history, recorder ...) were left out too
-
-### 0.12.8 (2026-11-25)
-
-- (GermanBluefox) get_history asks the history instance that logs the state (its custom settings, e.g. influxdb.0) first, and house_snapshot names the asked states that a history adapter logs instead of the recorder: the gusts of a weather station logged by influxdb were answered as "not recorded"
-- (sadam6752-tech) get_history leaves out a history instance that logs the state but is not running, so a stopped influxdb costs no wait for its answer
 
 Older changes are listed in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 

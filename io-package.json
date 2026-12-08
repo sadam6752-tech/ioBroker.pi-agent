@@ -1,8 +1,21 @@
 {
 	"common": {
 		"name": "pi-agent",
-		"version": "0.14.0",
+		"version": "0.14.1",
 		"news": {
+			"0.14.1": {
+				"en": "remind_me can send a reminder to another channel (notify: messenger, voice, admin): \"send me in Telegram in one minute\" asked on a voice satellite goes to the messenger instead of a timer. With a context limit, a conversation is summarised in the background after the answer, so a voice request no longer waits for the summary",
+				"de": "remind_me kann eine Erinnerung an einen anderen Kanal schicken (notify: messenger, voice, admin): „schick mir in einer Minute in Telegram“ an einem Sprachsatelliten geht an den Messenger statt als Timer. Mit Kontextlimit wird ein Gespräch nach der Antwort im Hintergrund zusammengefasst, eine Sprachanfrage wartet nicht mehr darauf",
+				"ru": "remind_me может отправить напоминание в другой канал (notify: messenger, voice, admin): «пришли мне в Telegram через минуту» на голосовом спутнике уходит в мессенджер, а не становится таймером. С лимитом контекста разговор сжимается в фоне после ответа, и голосовой запрос больше не ждёт сжатия",
+				"pt": "remind_me pode enviar um lembrete para outro canal (notify: messenger, voice, admin): \"envia-me no Telegram daqui a um minuto\" pedido num satélite de voz vai para o mensageiro em vez de um temporizador. Com um limite de contexto, a conversa é resumida em segundo plano depois da resposta, e um pedido de voz já não espera pelo resumo",
+				"nl": "remind_me kan een herinnering naar een ander kanaal sturen (notify: messenger, voice, admin): \"stuur me over een minuut in Telegram\" op een spraaksatelliet gaat naar de messenger in plaats van een timer. Met een contextlimiet wordt een gesprek na het antwoord op de achtergrond samengevat, zodat een spraakverzoek niet meer op de samenvatting wacht",
+				"fr": "remind_me peut envoyer un rappel vers un autre canal (notify : messenger, voice, admin) : « envoie-moi dans Telegram dans une minute » demandé sur un satellite vocal va à la messagerie au lieu d'un minuteur. Avec une limite de contexte, une conversation est résumée en arrière-plan après la réponse : une demande vocale n'attend plus le résumé",
+				"it": "remind_me può inviare un promemoria a un altro canale (notify: messenger, voice, admin): \"mandami su Telegram tra un minuto\" chiesto su un satellite vocale va al messenger invece di diventare un timer. Con un limite di contesto, la conversazione viene riassunta in background dopo la risposta e una richiesta vocale non attende più il riassunto",
+				"es": "remind_me puede enviar un recordatorio a otro canal (notify: messenger, voice, admin): \"envíame por Telegram dentro de un minuto\" pedido en un satélite de voz va al mensajero en lugar de un temporizador. Con un límite de contexto, la conversación se resume en segundo plano después de la respuesta y una petición de voz ya no espera al resumen",
+				"pl": "remind_me może wysłać przypomnienie innym kanałem (notify: messenger, voice, admin): „wyślij mi za minutę na Telegram” powiedziane do satelity głosowego trafia do komunikatora zamiast stać się minutnikiem. Przy limicie kontekstu rozmowa jest streszczana w tle po odpowiedzi, więc zapytanie głosowe nie czeka już na streszczenie",
+				"uk": "remind_me може надіслати нагадування в інший канал (notify: messenger, voice, admin): «надішли мені в Telegram за хвилину» на голосовому супутнику йде в месенджер замість таймера. З лімітом контексту розмова стискається у фоні після відповіді, і голосовий запит більше не чекає на стиснення",
+				"zh-cn": "remind_me 可以把提醒发到其他渠道（notify：messenger、voice、admin）：在语音卫星上说“一分钟后通过 Telegram 发给我”会发到消息应用，而不是变成计时器。设置上下文上限后，对话会在回答之后于后台进行摘要，语音请求不再等待摘要"
+			},
 			"0.14.0": {
 				"en": "Commands of the shared command catalog of ioBroker (standard marks such as media.play in the help of an adapter) are shown to the model with their mark: the same mark means the same command on every adapter; list_instances lists the marks and filters by them",
 				"de": "Befehle des gemeinsamen Befehlskatalogs von ioBroker (Standard-Markierungen wie media.play in der Hilfe eines Adapters) werden dem Modell mit ihrer Markierung gezeigt: dieselbe Markierung bedeutet auf jedem Adapter denselben Befehl; list_instances nennt die Markierungen und filtert danach",
@@ -80,19 +93,6 @@
 				"pl": "Tryb kodu: send_to przekazuje skryptowi odpowiedź adaptera jako wartość ({sent, instance, answer, note}) zamiast tekstu czatu; biblioteki pi zaktualizowane do 1.5.2",
 				"uk": "Режим коду: send_to віддає скрипту відповідь адаптера як значення ({sent, instance, answer, note}), а не текст чату; бібліотеки pi оновлено до 1.5.2",
 				"zh-cn": "代码模式：send_to 将适配器的回答作为值（{sent, instance, answer, note}）而不是聊天文本交给脚本；pi 库已更新到 1.5.2"
-			},
-			"0.12.6": {
-				"en": "A request the model could not answer names the cause: \"Request not answered (model_error: <error text of the model API>)\" instead of only \"model_error\"",
-				"de": "Eine Anfrage, die das Modell nicht beantworten konnte, nennt die Ursache: \"Request not answered (model_error: <Fehlertext der Modell-API>)\" statt nur \"model_error\"",
-				"ru": "Запрос, на который модель не смогла ответить, называет причину: \"Request not answered (model_error: <текст ошибки API модели>)\" вместо одного \"model_error\"",
-				"pt": "Um pedido que o modelo não conseguiu responder indica a causa: \"Request not answered (model_error: <texto de erro da API do modelo>)\" em vez de apenas \"model_error\"",
-				"nl": "Een verzoek dat het model niet kon beantwoorden noemt de oorzaak: \"Request not answered (model_error: <fouttekst van de model-API>)\" in plaats van alleen \"model_error\"",
-				"fr": "Une requête à laquelle le modèle n'a pas pu répondre indique la cause : « Request not answered (model_error: <texte d'erreur de l'API du modèle>) » au lieu de seulement « model_error »",
-				"it": "Una richiesta a cui il modello non ha potuto rispondere indica la causa: \"Request not answered (model_error: <testo di errore dell'API del modello>)\" invece del solo \"model_error\"",
-				"es": "Una solicitud que el modelo no pudo responder indica la causa: \"Request not answered (model_error: <texto de error de la API del modelo>)\" en lugar de solo \"model_error\"",
-				"pl": "Żądanie, na które model nie mógł odpowiedzieć, podaje przyczynę: \"Request not answered (model_error: <tekst błędu API modelu>)\" zamiast samego \"model_error\"",
-				"uk": "Запит, на який модель не змогла відповісти, називає причину: \"Request not answered (model_error: <текст помилки API моделі>)\" замість лише \"model_error\"",
-				"zh-cn": "模型无法回答的请求会给出原因：\"Request not answered (model_error: <模型 API 的错误文本>)\"，而不再只有 \"model_error\""
 			}
 		},
 		"titleLang": {
