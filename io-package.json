@@ -1,8 +1,21 @@
 {
 	"common": {
 		"name": "pi-agent",
-		"version": "0.13.1",
+		"version": "0.14.0",
 		"news": {
+			"0.14.0": {
+				"en": "Commands of the shared command catalog of ioBroker (standard marks such as media.play in the help of an adapter) are shown to the model with their mark: the same mark means the same command on every adapter; list_instances lists the marks and filters by them",
+				"de": "Befehle des gemeinsamen Befehlskatalogs von ioBroker (Standard-Markierungen wie media.play in der Hilfe eines Adapters) werden dem Modell mit ihrer Markierung gezeigt: dieselbe Markierung bedeutet auf jedem Adapter denselben Befehl; list_instances nennt die Markierungen und filtert danach",
+				"ru": "Команды общего каталога команд ioBroker (метки standard вроде media.play в help адаптера) показываются модели со своей меткой: одинаковая метка значит одинаковую команду на любом адаптере; list_instances показывает метки и фильтрует по ним",
+				"pt": "Os comandos do catálogo comum de comandos do ioBroker (marcas standard como media.play na ajuda de um adaptador) são mostrados ao modelo com a sua marca: a mesma marca significa o mesmo comando em qualquer adaptador; list_instances lista as marcas e filtra por elas",
+				"nl": "Opdrachten uit de gedeelde opdrachtcatalogus van ioBroker (standard-markeringen zoals media.play in de help van een adapter) worden met hun markering aan het model getoond: dezelfde markering betekent op elke adapter dezelfde opdracht; list_instances noemt de markeringen en filtert erop",
+				"fr": "Les commandes du catalogue commun de commandes d'ioBroker (marques standard comme media.play dans l'aide d'un adaptateur) sont montrées au modèle avec leur marque : la même marque signifie la même commande sur chaque adaptateur ; list_instances indique les marques et filtre selon elles",
+				"it": "I comandi del catalogo comune dei comandi di ioBroker (contrassegni standard come media.play nell'aiuto di un adattatore) vengono mostrati al modello con il loro contrassegno: lo stesso contrassegno indica lo stesso comando su ogni adattatore; list_instances elenca i contrassegni e filtra in base ad essi",
+				"es": "Los comandos del catálogo común de comandos de ioBroker (marcas standard como media.play en la ayuda de un adaptador) se muestran al modelo con su marca: la misma marca significa el mismo comando en cualquier adaptador; list_instances indica las marcas y filtra por ellas",
+				"pl": "Polecenia wspólnego katalogu poleceń ioBroker (znaczniki standard, np. media.play w pomocy adaptera) są pokazywane modelowi z ich znacznikiem: ten sam znacznik oznacza to samo polecenie w każdym adapterze; list_instances podaje znaczniki i filtruje według nich",
+				"uk": "Команди спільного каталогу команд ioBroker (мітки standard на кшталт media.play у help адаптера) показуються моделі зі своєю міткою: однакова мітка означає однакову команду на будь-якому адаптері; list_instances показує мітки й фільтрує за ними",
+				"zh-cn": "ioBroker 共享命令目录中的命令（适配器帮助中的 standard 标记，例如 media.play）会连同其标记展示给模型：相同标记在任何适配器上都表示相同的命令；list_instances 会列出这些标记并可按其筛选"
+			},
 			"0.13.1": {
 				"en": "Telegram: a pressed inline button of another adapter or script (e.g. the poster buttons of movieswipe) is no longer answered as a chat message",
 				"de": "Telegram: Ein gedrückter Inline-Button eines anderen Adapters oder Skripts (z. B. die Poster-Buttons von movieswipe) wird nicht mehr als Chatnachricht beantwortet",
@@ -80,19 +93,6 @@
 				"pl": "Żądanie, na które model nie mógł odpowiedzieć, podaje przyczynę: \"Request not answered (model_error: <tekst błędu API modelu>)\" zamiast samego \"model_error\"",
 				"uk": "Запит, на який модель не змогла відповісти, називає причину: \"Request not answered (model_error: <текст помилки API моделі>)\" замість лише \"model_error\"",
 				"zh-cn": "模型无法回答的请求会给出原因：\"Request not answered (model_error: <模型 API 的错误文本>)\"，而不再只有 \"model_error\""
-			},
-			"0.12.5": {
-				"en": "Voice messages in several languages: a chat chooses the language of its voice messages with a message ru, de or en (also /ru); without one the language of the settings, else of the system applies",
-				"de": "Sprachnachrichten in mehreren Sprachen: ein Chat wählt die Sprache seiner Sprachnachrichten mit einer Nachricht ru, de oder en (auch /ru); ohne sie gilt die Sprache der Einstellungen, sonst die des Systems",
-				"ru": "Голосовые сообщения на нескольких языках: чат выбирает язык голосовых сообщением ru, de или en (также /ru); без него действует язык из настроек, иначе язык системы",
-				"pt": "Mensagens de voz em vários idiomas: um chat escolhe o idioma das suas mensagens de voz com uma mensagem ru, de ou en (também /ru); sem ela vale o idioma das definições, senão o do sistema",
-				"nl": "Spraakberichten in meerdere talen: een chat kiest de taal van zijn spraakberichten met een bericht ru, de of en (ook /ru); zonder geldt de taal van de instellingen, anders die van het systeem",
-				"fr": "Messages vocaux en plusieurs langues : un chat choisit la langue de ses messages vocaux avec un message ru, de ou en (aussi /ru) ; sans cela, la langue des réglages s'applique, sinon celle du système",
-				"it": "Messaggi vocali in più lingue: una chat sceglie la lingua dei suoi messaggi vocali con un messaggio ru, de o en (anche /ru); senza vale la lingua delle impostazioni, altrimenti quella del sistema",
-				"es": "Mensajes de voz en varios idiomas: un chat elige el idioma de sus mensajes de voz con un mensaje ru, de o en (también /ru); sin él rige el idioma de los ajustes, si no el del sistema",
-				"pl": "Wiadomości głosowe w kilku językach: czat wybiera język swoich wiadomości głosowych wiadomością ru, de lub en (także /ru); bez niej obowiązuje język z ustawień, a w przeciwnym razie język systemu",
-				"uk": "Голосові повідомлення кількома мовами: чат вибирає мову голосових повідомленням ru, de або en (також /ru); без нього діє мова з налаштувань, інакше мова системи",
-				"zh-cn": "多语言语音消息：聊天中发送 ru、de 或 en（也可 /ru）即可选择语音消息的语言；未选择时使用设置中的语言，否则使用系统语言"
 			}
 		},
 		"titleLang": {
