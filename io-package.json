@@ -1,8 +1,21 @@
 {
 	"common": {
 		"name": "pi-agent",
-		"version": "0.14.1",
+		"version": "0.15.0",
 		"news": {
+			"0.15.0": {
+				"en": "New tool security_check: known malicious and vulnerable package versions of the installed adapters (OSV.dev, only names and versions are sent, can be switched off in the new tab Security), adapters from outside npm or the ioBroker repository, and risky settings (admin or web without login, no HTTPS, root, outdated Node.js or js-controller). It only reads and warns",
+				"de": "Neues Werkzeug security_check: bekannte schädliche und verwundbare Paketversionen der installierten Adapter (OSV.dev, nur Namen und Versionen werden gesendet, abschaltbar im neuen Reiter Sicherheit), Adapter außerhalb von npm oder dem ioBroker-Repository und riskante Einstellungen (admin oder web ohne Anmeldung, kein HTTPS, root, veraltetes Node.js oder js-controller). Es liest nur und warnt",
+				"ru": "Новый инструмент security_check: известные вредоносные и уязвимые версии пакетов установленных адаптеров (OSV.dev, отправляются только имена и версии, можно выключить на новой вкладке «Безопасность»), адаптеры не из npm или не из репозитория ioBroker и рискованные настройки (admin или web без логина, без HTTPS, root, устаревший Node.js или js-controller). Только читает и предупреждает",
+				"pt": "Nova ferramenta security_check: versões de pacotes maliciosas e vulneráveis conhecidas dos adaptadores instalados (OSV.dev, só são enviados nomes e versões, pode ser desligado no novo separador Segurança), adaptadores de fora do npm ou do repositório ioBroker e definições arriscadas (admin ou web sem login, sem HTTPS, root, Node.js ou js-controller desatualizados). Apenas lê e avisa",
+				"nl": "Nieuw hulpmiddel security_check: bekende kwaadaardige en kwetsbare pakketversies van de geïnstalleerde adapters (OSV.dev, alleen namen en versies worden verstuurd, uit te schakelen in het nieuwe tabblad Beveiliging), adapters van buiten npm of de ioBroker-repository en riskante instellingen (admin of web zonder login, geen HTTPS, root, verouderde Node.js of js-controller). Het leest alleen en waarschuwt",
+				"fr": "Nouvel outil security_check : versions de paquets malveillantes et vulnérables connues des adaptateurs installés (OSV.dev, seuls les noms et versions sont envoyés, désactivable dans le nouvel onglet Sécurité), adaptateurs hors de npm ou du dépôt ioBroker et réglages risqués (admin ou web sans connexion, pas de HTTPS, root, Node.js ou js-controller obsolète). Il ne fait que lire et avertir",
+				"it": "Nuovo strumento security_check: versioni di pacchetti malevole e vulnerabili note degli adattatori installati (OSV.dev, vengono inviati solo nomi e versioni, disattivabile nella nuova scheda Sicurezza), adattatori al di fuori di npm o del repository ioBroker e impostazioni rischiose (admin o web senza login, niente HTTPS, root, Node.js o js-controller obsoleti). Legge soltanto e avvisa",
+				"es": "Nueva herramienta security_check: versiones de paquetes maliciosas y vulnerables conocidas de los adaptadores instalados (OSV.dev, solo se envían nombres y versiones, se puede desactivar en la nueva pestaña Seguridad), adaptadores de fuera de npm o del repositorio de ioBroker y ajustes arriesgados (admin o web sin inicio de sesión, sin HTTPS, root, Node.js o js-controller obsoletos). Solo lee y avisa",
+				"pl": "Nowe narzędzie security_check: znane złośliwe i podatne wersje pakietów zainstalowanych adapterów (OSV.dev, wysyłane są tylko nazwy i wersje, można wyłączyć w nowej karcie Bezpieczeństwo), adaptery spoza npm lub repozytorium ioBroker oraz ryzykowne ustawienia (admin lub web bez logowania, brak HTTPS, root, przestarzały Node.js lub js-controller). Tylko odczytuje i ostrzega",
+				"uk": "Новий інструмент security_check: відомі шкідливі та вразливі версії пакетів встановлених адаптерів (OSV.dev, надсилаються лише назви й версії, можна вимкнути на новій вкладці «Безпека»), адаптери не з npm або не з репозиторію ioBroker і ризиковані налаштування (admin або web без входу, без HTTPS, root, застарілий Node.js або js-controller). Лише читає й попереджає",
+				"zh-cn": "新工具 security_check：已安装适配器中已知的恶意和有漏洞的软件包版本（OSV.dev，只发送名称和版本，可在新的“安全”选项卡中关闭）、来自 npm 或 ioBroker 仓库之外的适配器，以及有风险的设置（admin 或 web 无登录、无 HTTPS、以 root 运行、过时的 Node.js 或 js-controller）。它只读取并发出警告"
+			},
 			"0.14.1": {
 				"en": "remind_me can send a reminder to another channel (notify: messenger, voice, admin): \"send me in Telegram in one minute\" asked on a voice satellite goes to the messenger instead of a timer. With a context limit, a conversation is summarised in the background after the answer, so a voice request no longer waits for the summary",
 				"de": "remind_me kann eine Erinnerung an einen anderen Kanal schicken (notify: messenger, voice, admin): „schick mir in einer Minute in Telegram“ an einem Sprachsatelliten geht an den Messenger statt als Timer. Mit Kontextlimit wird ein Gespräch nach der Antwort im Hintergrund zusammengefasst, eine Sprachanfrage wartet nicht mehr darauf",
@@ -80,19 +93,6 @@
 				"pl": "get_history najpierw pyta instancję historii, która zapisuje dany stan (np. influxdb.0), i pomija instancje, które nie działają; house_snapshot wskazuje żądane stany zapisywane przez adapter historii zamiast recordera",
 				"uk": "get_history спочатку питає екземпляр історії, який записує цей стан (наприклад, influxdb.0), і пропускає незапущені екземпляри; house_snapshot називає запитані стани, які пише адаптер історії, а не recorder",
 				"zh-cn": "get_history 先询问记录该状态的历史实例（例如 influxdb.0），并跳过未运行的实例；house_snapshot 会指出由历史适配器而非 recorder 记录的所请求状态"
-			},
-			"0.12.7": {
-				"en": "Code mode: send_to gives a script the answer of the adapter as a value ({sent, instance, answer, note}) instead of the chat text; the pi libraries are updated to 1.5.2",
-				"de": "Code-Modus: send_to gibt einem Skript die Antwort des Adapters als Wert ({sent, instance, answer, note}) statt des Chat-Texts; die pi-Bibliotheken sind auf 1.5.2 aktualisiert",
-				"ru": "Режим кода: send_to отдаёт скрипту ответ адаптера как значение ({sent, instance, answer, note}), а не текст чата; библиотеки pi обновлены до 1.5.2",
-				"pt": "Modo de código: send_to entrega a um script a resposta do adaptador como valor ({sent, instance, answer, note}) em vez do texto do chat; as bibliotecas pi foram atualizadas para 1.5.2",
-				"nl": "Codemodus: send_to geeft een script het antwoord van de adapter als waarde ({sent, instance, answer, note}) in plaats van de chattekst; de pi-bibliotheken zijn bijgewerkt naar 1.5.2",
-				"fr": "Mode code : send_to donne à un script la réponse de l'adaptateur comme valeur ({sent, instance, answer, note}) au lieu du texte du chat ; les bibliothèques pi sont mises à jour en 1.5.2",
-				"it": "Modalità codice: send_to restituisce a uno script la risposta dell'adattatore come valore ({sent, instance, answer, note}) invece del testo della chat; le librerie pi sono aggiornate alla 1.5.2",
-				"es": "Modo código: send_to entrega a un script la respuesta del adaptador como valor ({sent, instance, answer, note}) en lugar del texto del chat; las bibliotecas pi se actualizan a 1.5.2",
-				"pl": "Tryb kodu: send_to przekazuje skryptowi odpowiedź adaptera jako wartość ({sent, instance, answer, note}) zamiast tekstu czatu; biblioteki pi zaktualizowane do 1.5.2",
-				"uk": "Режим коду: send_to віддає скрипту відповідь адаптера як значення ({sent, instance, answer, note}), а не текст чату; бібліотеки pi оновлено до 1.5.2",
-				"zh-cn": "代码模式：send_to 将适配器的回答作为值（{sent, instance, answer, note}）而不是聊天文本交给脚本；pi 库已更新到 1.5.2"
 			}
 		},
 		"titleLang": {
