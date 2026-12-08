@@ -2915,7 +2915,7 @@ class PiAgent extends utils.Adapter {
      * of that request is lost. Waiting would bring back the delay this avoids, for every request in those seconds. At
      * most one such summary runs per conversation.
      *
-     * @param {{ id: unknown, compact: (instructions: string | undefined, context: object) => Promise<unknown> }} conversation conversation handle
+     * @param {{ id: unknown, compact: (instructions: string | undefined, context: object) => Promise<import("@earendil-works/pi-durable").TaskId<any>> }} conversation conversation handle
      */
     compactAfterAnswer(conversation) {
         const id = String(conversation.id);

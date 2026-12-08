@@ -63,8 +63,14 @@ export interface Policy {
         val: unknown;
         action?: string;
     }) => Promise<string>;
-    /** Send a reminder that is due. */
-    deliverReminder?: (conversationId: unknown, text: string, voice?: Voice) => Promise<void>;
+    /** Send a reminder that is due; with targets (keys of jobTargets) there instead of its conversation. */
+    deliverReminder?: (conversationId: unknown, text: string, voice?: Voice, targets?: string[]) => Promise<void>;
+    /** Where a reminder of remind_me with "notify" goes: keys as for a job; throws when there is no such channel. */
+    reminderTargets?: (conversationId: unknown, notify: string) => Promise<string[]>;
+    /** The usage of the last model call of a conversation (summary after the answer, main.js compactAfterAnswer). */
+    contextUsed?: (conversationId: unknown, usage: unknown) => void;
+    /** Whether conversations are summarised after the answer (a context limit is set). */
+    compactsAfterAnswer?: () => boolean;
     /** The voice satellite a conversation was last asked on (ioBroker.assistant 1.4.9+). */
     voiceOf?: (conversationId: unknown) => Voice | undefined;
     /** Read temperatures, percentages and wind as whole numbers in this conversation (spoken answers, checkbox). */
