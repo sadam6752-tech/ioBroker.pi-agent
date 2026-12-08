@@ -242,6 +242,55 @@ test('list_scheduled shows reminders, writes and watches; cancel_scheduled ends 
     await stopAgent(agent);
 });
 
+test('remind_me notify "voice": spoken by the voice assistant when due; list_scheduled shows the target', async () => {
+    const f = await faux();
+    const tts = 'assistant.0.tts.text';
+    const seed = SEED();
+    seed.objects['system.adapter.assistant.0'] = { type: 'instance', common: { name: 'assistant' } };
+    seed.objects[tts] = { type: 'state', common: { name: 'TTS', type: 'string', role: 'text', write: true } };
+    const { agent, db } = await startAgent({
+        dataDir: tmp(),
+        config: { dryRun: false, writeRules: [{ scope: 'assistant.0.tts', write: true }] },
+        seed,
+        responses: [
+            ...turn(f, 'remind_me', { text: 'Call mum', minutes: 0.1, notify: 'voice' }),
+            ...turn(f, 'list_scheduled', {}),
+        ],
+    });
+    assert.match(
+        await ask(agent, 'say it by voice in 6 seconds'),
+        /^Reminder set for .*, spoken by the voice assistant/,
+    );
+    const listed = JSON.parse(await ask(agent, 'what is planned?'));
+    assert.deepEqual(
+        listed.planned.map(p => [p.kind, p.text, p.notify]),
+        [['reminder', 'Call mum', 'voice']],
+    );
+    await waitFor(async () => db.writes.some(([id]) => id === tts), 'the spoken reminder', 15000);
+    assert.match(String(db.writes.find(([id]) => id === tts)[1]), /: Call mum$/);
+    assert.ok(!notices(agent).some(n => n.includes('Call mum')), 'not in the admin chat');
+    await stopAgent(agent);
+});
+
+test('remind_me notify "messenger" without a messenger: a clear error, nothing planned', async () => {
+    const f = await faux();
+    const { agent } = await startAgent({
+        dataDir: tmp(),
+        seed: SEED(),
+        responses: [
+            ...turn(f, 'remind_me', { text: 'Call mum', minutes: 60, notify: 'messenger' }),
+            ...turn(f, 'remind_me', { text: 'Call mum', minutes: 60, notify: 'sms' }),
+        ],
+    });
+    assert.match(
+        await ask(agent, 'send it to Telegram'),
+        /Reminder not set: No messenger .* is configured in pi-agent/,
+    );
+    assert.match(await ask(agent, 'send it as SMS'), /Unknown notify "sms"/);
+    assert.deepEqual(await agent.plannedTasks(agent.chats['admin/system.user.admin']), []);
+    await stopAgent(agent);
+});
+
 test('get_logs: the newest lines of the log file, by instance, level and word', async () => {
     const dataDir = path.join(tmp(), 'iobroker-data');
     fs.mkdirSync(path.join(dataDir, '..', 'log'), { recursive: true });

@@ -861,7 +861,9 @@ class PiAgent extends utils.Adapter {
                 codeMode: this.config.codeMode === true,
                 instructions: String(this.config.instructions || ''),
                 requestConfirmation: request => this.requestConfirmation(request),
-                deliverReminder: (conversationId, text, voice) => this.deliverReminder(conversationId, text, voice),
+                deliverReminder: (conversationId, text, voice, targets) =>
+                    this.deliverReminder(conversationId, text, voice, targets),
+                reminderTargets: (conversationId, notify) => this.reminderTargets(conversationId, notify),
                 voiceOf: conversationId => this.voiceOf(conversationId),
                 // checkbox "Round values for spoken answers" (on by default)
                 roundSpoken: conversationId =>
@@ -1521,8 +1523,23 @@ class PiAgent extends utils.Adapter {
      * @param {unknown} conversationId conversation that set the reminder
      * @param {string} text reminder text
      * @param {{ tts: string, language?: string }} [voice] the satellite it was asked on (kept with the reminder)
+     * @param {string[]} [targets] where it goes instead of its conversation (remind_me with notify, see jobTargets)
      */
-    async deliverReminder(conversationId, text, voice) {
+    async deliverReminder(conversationId, text, voice, targets) {
+        if (Array.isArray(targets) && targets.length) {
+            const word =
+                REMINDER_WORD[languageOf(voice?.language || (await this.systemLanguage()))] || REMINDER_WORD.en;
+            const plain = String(text).replace(/^⏰\s*/, '');
+            this.log.info(`Reminder due, sent to ${targets.join(', ')}`);
+            for (const key of targets) {
+                try {
+                    await this.sendToTarget(key, `⏰ ${plain}`, `${word}: ${plain}`, 'Reminder');
+                } catch (e) {
+                    this.log.warn(`Reminder: message to ${key} failed: ${e.message}`);
+                }
+            }
+            return;
+        }
         const job = this.jobs.byConversation(conversationId);
         if (job) {
             this.log.info(`Reminder due for job ${job.id}`);
@@ -1634,6 +1651,18 @@ class PiAgent extends utils.Adapter {
     }
 
     /**
+     * Where a reminder goes when remind_me names a channel ("voice", "messenger", "admin"): the same targets a job
+     * gets for that word.
+     *
+     * @param {unknown} conversationId conversation that sets the reminder
+     * @param {string} notify "here", "voice", "admin" or "messenger"
+     * @returns {Promise<string[]>} keys as jobTargets gives them
+     */
+    async reminderTargets(conversationId, notify) {
+        return this.jobTargets(this.keyOfConversation(conversationId), [String(notify).trim().toLowerCase()]);
+    }
+
+    /**
      * Where the messages of a new job go, from what the user chose.
      *
      * @param {string | undefined} ownerKey key of the conversation that creates the job, undefined for the root one
@@ -1661,6 +1690,11 @@ class PiAgent extends utils.Adapter {
                       chatKey(ADMIN, 'system.user.admin');
                 targets.push(admin);
             } else if (kind === 'messenger') {
+                if (!this.channels.size) {
+                    throw new Error(
+                        'No messenger (Telegram, MAX, ...) is configured in pi-agent (table "Messengers" of its settings): tell the user, or offer the admin chat or this conversation',
+                    );
+                }
                 if (ownerKey && isMessenger(ownerKey)) {
                     targets.push(ownerKey);
                     continue;
@@ -1669,7 +1703,7 @@ class PiAgent extends utils.Adapter {
                 if (chats.length !== 1) {
                     throw new Error(
                         chats.length
-                            ? `There are several messenger chats (${chats.join(', ')}): the user should set up the job in the messenger chat that gets its messages, or choose the admin chat`
+                            ? `There are several messenger chats (${chats.join(', ')}): the user should ask for it in the messenger chat that should get the messages, or choose the admin chat`
                             : 'No messenger chat is known yet: the user writes to the bot once, or chooses the admin chat',
                     );
                 }
@@ -1829,29 +1863,41 @@ class PiAgent extends utils.Adapter {
         const message = `🕵️ ${job.name}: ${text}`;
         for (const key of job.notify) {
             try {
-                if (key === 'state') {
-                    await this.setStateAsync('chat.answer', { val: message, ack: true });
-                } else if (key.startsWith('voice:')) {
-                    const id = key.slice('voice:'.length);
-                    if (!isWriteAllowed(id, this.allowlist)) {
-                        this.log.warn(`Job ${job.id}: not spoken, writing ${id} is no longer allowed`);
-                    } else if (this.config.dryRun) {
-                        this.log.info(`Job ${job.id}: simulation mode, not spoken on ${id}: ${text}`);
-                    } else {
-                        await this.setForeignStateAsync(id, { val: `${job.name}: ${text}`, ack: false });
-                    }
-                } else {
-                    const chat = parseChatKey(key, '');
-                    if (chat.instance === ADMIN) {
-                        this.adminChat.addNotice(chat.chatId, message);
-                    } else if (this.channels.has(chat.instance)) {
-                        this.channels.get(chat.instance).driver.send(chat.instance, chat.chatId, message);
-                    } else {
-                        this.log.warn(`Job ${job.id}: ${chat.instance} is not configured any more, message not sent`);
-                    }
-                }
+                await this.sendToTarget(key, message, `${job.name}: ${text}`, `Job ${job.id}`);
             } catch (e) {
                 this.log.warn(`Job ${job.id}: message to ${key} failed: ${e.message}`);
+            }
+        }
+    }
+
+    /**
+     * Send a message to one target of jobTargets: chat.answer, a voice assistant, the admin chat or a messenger chat.
+     *
+     * @param {string} key "state", "voice:<state>" or a chat key of telegram.chats
+     * @param {string} message text for chat.answer and the chats
+     * @param {string} spoken text for the voice assistant
+     * @param {string} who for the log, e.g. "Job j1" or "Reminder"
+     */
+    async sendToTarget(key, message, spoken, who) {
+        if (key === 'state') {
+            await this.setStateAsync('chat.answer', { val: message, ack: true });
+        } else if (key.startsWith('voice:')) {
+            const id = key.slice('voice:'.length);
+            if (!isWriteAllowed(id, this.allowlist)) {
+                this.log.warn(`${who}: not spoken, writing ${id} is no longer allowed`);
+            } else if (this.config.dryRun) {
+                this.log.info(`${who}: simulation mode, not spoken on ${id}: ${spoken}`);
+            } else {
+                await this.setForeignStateAsync(id, { val: spoken, ack: false });
+            }
+        } else {
+            const chat = parseChatKey(key, '');
+            if (chat.instance === ADMIN) {
+                this.adminChat.addNotice(chat.chatId, message);
+            } else if (this.channels.has(chat.instance)) {
+                this.channels.get(chat.instance).driver.send(chat.instance, chat.chatId, message);
+            } else {
+                this.log.warn(`${who}: ${chat.instance} is not configured any more, message not sent`);
             }
         }
     }
@@ -2660,7 +2706,7 @@ class PiAgent extends utils.Adapter {
      * The reminders and scheduled writes of a conversation that are not done yet: the live tasks of the harness.
      *
      * @param {unknown} conversationId conversation
-     * @returns {Promise<Array<{ id: string, taskId: import("@earendil-works/pi-durable").TaskId, kind: string, at: number, text?: string, state?: string, value?: unknown }>>} planned tasks
+     * @returns {Promise<Array<{ id: string, taskId: import("@earendil-works/pi-durable").TaskId, kind: string, at: number, text?: string, notify?: string, state?: string, value?: unknown }>>} planned tasks
      */
     async plannedTasks(conversationId) {
         const inspection = await this.harness.inspect(this.context);
@@ -2680,6 +2726,7 @@ class PiAgent extends utils.Adapter {
                           kind: 'reminder',
                           at: Number(input.at),
                           text: String(input.text ?? ''),
+                          ...(input.notify ? { notify: String(input.notify) } : {}),
                       }
                     : {
                           id: `t${r.id}`,

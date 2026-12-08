@@ -74,6 +74,59 @@ test('a reminder asked on a satellite becomes a timer there', async () => {
     await stopAgent(agent);
 });
 
+test('notify "messenger" on a satellite: no timer, the reminder goes to the messenger chat when due', async () => {
+    const f = await faux();
+    const { agent, db } = await startAgent({
+        dataDir: tmp(),
+        config: { dryRun: false, messengers: [{ enabled: true, instance: 'telegram.0', users: '1', prefix: '' }] },
+        seed: SEED(),
+        responses: turn(f, 'remind_me', { text: 'Licht schalten', minutes: 0.1, notify: 'messenger' }),
+        hooks: {
+            sendToAsync: async (instance, command) =>
+                command === 'setTimer' ? { ok: true, id: 't1', fireAt: Date.now() + 6_000 } : undefined,
+        },
+    });
+    agent.chats['telegram.0/100'] = 'c-telegram'; // the user wrote to the bot before
+    assert.deepEqual(await askFromSatellite(agent), { answer: 'ok' });
+    assert.ok(!agent.asked?.some(a => a[1] === 'setTimer'), 'no timer on the satellite');
+    const planned = await agent.plannedTasks(agent.chats[KEY]);
+    assert.deepEqual(
+        planned.map(p => [p.kind, p.text, p.notify]),
+        [['reminder', 'Licht schalten', 'messenger']],
+    );
+    const telegram = () => agent.sent.filter(([to, command]) => to === 'telegram.0' && command === 'send');
+    await waitFor(async () => telegram().length === 1, 'the message in Telegram', 15000);
+    assert.equal(telegram()[0][2].text, '⏰ Licht schalten');
+    assert.equal(String(telegram()[0][2].chatId), '100');
+    assert.ok(!db.writes.some(([id]) => id === TTS), 'not spoken on the satellite');
+    await stopAgent(agent);
+});
+
+test('notify "messenger" on a satellite without a messenger: the model is told, no timer, nothing planned', async () => {
+    const f = await faux();
+    let seen = '';
+    const { agent } = await startAgent({
+        dataDir: tmp(),
+        seed: SEED(),
+        responses: [
+            f.fauxAssistantMessage(
+                f.fauxToolCall('remind_me', { text: 'Licht schalten', minutes: 1, notify: 'messenger' }),
+                { stopReason: 'toolUse' },
+            ),
+            context => {
+                seen = JSON.stringify(context.messages);
+                return f.fauxAssistantMessage('Kein Messenger eingerichtet.');
+            },
+        ],
+        hooks: { sendToAsync: async () => ({ ok: true }) },
+    });
+    await askFromSatellite(agent);
+    assert.match(seen, /Reminder not set: No messenger .* is configured in pi-agent/);
+    assert.ok(!agent.asked?.some(a => a[1] === 'setTimer'), 'no timer instead');
+    assert.deepEqual(await agent.plannedTasks(agent.chats[KEY]), []);
+    await stopAgent(agent);
+});
+
 test('without a timer of the assistant the reminder is spoken on the satellite when due', async () => {
     const f = await faux();
     const { agent, db } = await startAgent({

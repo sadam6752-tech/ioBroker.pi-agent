@@ -198,7 +198,10 @@ middle, they continue on the next start. The answer of a request from `chat.inpu
   come from a messenger blocks it. The answer is stored with the call, so a restart does not ask twice. In simulation mode nothing is
   written, so nothing is asked.
 - **Reminders:** `remind_me` sends a message later (at most 7 days ahead) to the chat of the conversation, or to
-  `chat.answer`. The reminder waits in the conversation store and survives restarts.
+  `chat.answer`. The reminder waits in the conversation store and survives restarts. With `notify` it goes to another
+  channel, the same words as for background jobs: `voice` (spoken by the voice assistant), `messenger` (the messenger
+  chat, e.g. "send me in Telegram in 10 minutes" asked on a voice satellite) or `admin` (admin chat); `list_scheduled`
+  shows the target.
 - **Reminders on a voice satellite:** ioBroker.assistant 1.4.9 and newer names the satellite a request comes from
   (`satellite`, `tts` in "ask"). A reminder asked there within the next 24 hours becomes a **timer on that satellite**
   (sendTo `setTimer`): it counts down on the device, rings, and the text is spoken ("Erinnerung: …"). A later
@@ -669,6 +672,10 @@ the last copy.
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### **WORK IN PROGRESS**
+
+- (sadam6752-tech) `remind_me` has an optional `notify` (`here`, `voice`, `messenger`, `admin`, the same words as `create_job`): a reminder asked on a voice satellite can be sent to the messenger chat ("send me in Telegram in one minute") instead of becoming a timer on the satellite, and one asked in a messenger chat can be spoken by the voice assistant. The target is kept with the reminder (survives restarts) and shown by `list_scheduled`; without a configured messenger the model gets a clear error
 
 ### 0.14.0 (2026-12-08)
 
