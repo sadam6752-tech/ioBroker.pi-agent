@@ -423,6 +423,7 @@ class PiAgent extends utils.Adapter {
             dataDir: () => utils.getAbsoluteInstanceDataDir(this),
             osv: () => this.config.securityOsv !== false,
             fetchImpl: (url, init) => this.fetch(url, init),
+            timeZone: () => this.timeZone,
         });
         /** Users of the admin tab whose request runs now (requests resumed after a restart are in this.pending). */
         this.adminRunning = new Set();

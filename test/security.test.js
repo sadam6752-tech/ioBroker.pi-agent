@@ -233,6 +233,12 @@ test('an adapter installed from a file or GitHub is a note, not an alarm', async
     assert.match(origin[0].detail, /iobroker\.telegram-1\.0\.0\.tgz/);
 });
 
+test('the time of the check is given in the time zone of the house', async () => {
+    const { check } = setup({}, {}, { timeZone: () => 'Europe/Berlin' });
+    const result = await check.run('quick');
+    assert.equal(result.checkedAt, '2026-12-09 11:00 (Europe/Berlin)');
+});
+
 test('OSV not reachable: the report comes with "not checked: OSV" instead of an error', async () => {
     const { check } = setup({}, { osvDown: true });
     const result = await check.run('full');

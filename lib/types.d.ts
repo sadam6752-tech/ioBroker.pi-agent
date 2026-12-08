@@ -232,7 +232,7 @@ export interface SecurityReport {
     host: string;
     /** quick or full */
     scope: string;
-    /** ISO time */
+    /** local time of the check, e.g. "2026-12-09 00:49 (Europe/Berlin)" */
     checkedAt: string;
     /** packages in the inventory */
     packages: number;
