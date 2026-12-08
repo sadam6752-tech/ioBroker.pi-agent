@@ -98,6 +98,11 @@ export interface Policy {
         read: (conversation: unknown, instance: string, stamp: string) => void;
         outdated: (conversation: unknown, stamps: Map<string, string>) => string[];
     };
+    /** The security check of this host (lib/security.js). */
+    security?: {
+        /** check with scope "quick" (no network) or "full" */
+        run: (scope?: string) => Promise<SecurityReport>;
+    };
     /**
      * The instances that describe themselves with a stamp of their help (lib/help-registry.js), read again when an
      * instance restarts; adapter_help updates it.
@@ -199,4 +204,64 @@ export interface Policy {
             conversationId: unknown,
         ) => Promise<string>;
     };
+}
+
+/** One finding of the security check (lib/security.js). */
+export interface SecurityFinding {
+    /** critical, high, medium, low or note */
+    severity: string;
+    /** malicious package, vulnerable package, origin or configuration */
+    kind: string;
+    /** the adapter or instance it concerns */
+    adapter: string;
+    /** package name, or "" */
+    package: string;
+    /** installed version, or "" */
+    version: string;
+    /** OSV id or the name of the check */
+    id: string;
+    /** what was found */
+    detail: string;
+    /** what to do */
+    fix: string;
+}
+
+/** The answer of the security check (lib/security.js). */
+export interface SecurityReport {
+    /** the checked host */
+    host: string;
+    /** quick or full */
+    scope: string;
+    /** ISO time */
+    checkedAt: string;
+    /** packages in the inventory */
+    packages: number;
+    /** adapters of this host */
+    adapters: number;
+    /** findings per severity */
+    counts: Record<string, number>;
+    /** the worst first, a limited number */
+    findings: SecurityFinding[];
+    /** findings left out */
+    more?: number;
+    /** what could not be checked */
+    notChecked: string[];
+    /** what the check cannot do */
+    limit: string;
+}
+
+/** A vulnerability record of OSV.dev, as far as the security check reads it. */
+export interface OsvRecord {
+    /** e.g. MAL-2026-1234 or GHSA-… */
+    id?: unknown;
+    /** one line */
+    summary?: unknown;
+    /** longer text */
+    details?: unknown;
+    /** GitHub: { severity: "HIGH" } */
+    database_specific?: unknown;
+    /** [{ type: "CVSS_V3", score: "<vector>" }] */
+    severity?: unknown;
+    /** [{ package: { name }, ranges: [{ events: [{ introduced }, { fixed }] }] }] */
+    affected?: unknown;
 }

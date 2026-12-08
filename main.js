@@ -55,6 +55,7 @@ const {
     createHostCommands,
     newAdapters,
 } = require('./lib/updates');
+const { createSecurityCheck } = require('./lib/security');
 const {
     copyBackupToRemote,
     settingsForConnectionTest,
@@ -414,6 +415,15 @@ class PiAgent extends utils.Adapter {
         this.hostCommands = createHostCommands(this);
         /** fetch for the npm registry, replaceable in tests. */
         this.fetch = globalThis.fetch;
+        // the ioBroker root of this host (package-lock.json): two folders above js-controller or this adapter
+        this.security = createSecurityCheck(this, {
+            rootDir: utils.controllerDir
+                ? path.join(utils.controllerDir, '..', '..')
+                : path.join(__dirname, '..', '..'),
+            dataDir: () => utils.getAbsoluteInstanceDataDir(this),
+            osv: () => this.config.securityOsv !== false,
+            fetchImpl: (url, init) => this.fetch(url, init),
+        });
         /** Users of the admin tab whose request runs now (requests resumed after a restart are in this.pending). */
         this.adminRunning = new Set();
         /** "<instance>/<chat id>" -> conversation id, persisted in telegram.chats. */
@@ -914,6 +924,7 @@ class PiAgent extends utils.Adapter {
                 },
                 logFile: () => findLogFile(utils.getAbsoluteDefaultDataDir()),
                 schedulers: () => this.schedulers,
+                security: this.security,
                 updates: {
                     list: withNpm => this.listUpdates(withNpm),
                     npm: name => this.npmVersions(name),

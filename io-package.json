@@ -217,6 +217,7 @@
 		"credentialId": "",
 		"writeRules": [],
 		"allowUpdates": false,
+		"securityOsv": true,
 		"textConfirmation": false,
 		"roundSpokenValues": true,
 		"allowScripts": false,

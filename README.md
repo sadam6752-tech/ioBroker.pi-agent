@@ -545,6 +545,33 @@ takes the same parameters and answers alike on every adapter (on failure `{error
   instances with that mark (`camera.snapshot`) or of that family (`camera`).
 - A mark that is not `<family>.<command>` is ignored; adapters without marks are read as before.
 
+## Security check
+
+Ask the agent "check the security" (tool `security_check`). It checks the host pi-agent runs on and answers with the
+findings, the worst first, each with what to do. It only reads and only warns: it never deletes or changes a package.
+
+**Its limit, honestly:** the check finds what is known or looks suspicious. It does not prove that the system is
+clean, and it warns, it does not protect: a malicious adapter runs with the same rights as pi-agent and could hide
+from it.
+
+- **Packages:** all installed packages and versions from `package-lock.json` in the ioBroker root of the host, with the
+  adapters that pull each one in (no network).
+- **Known malicious and vulnerable versions** (scope `full`): the list is compared with
+  [OSV.dev](https://osv.dev) (`querybatch`, ecosystem npm). Only package names and versions are sent. A known
+  malicious version (`MAL-…`, OpenSSF malicious packages) is **critical**; vulnerabilities count from **high** on
+  (severity of the database or its CVSS 3 score), with the version that fixes them. The answers are kept for a day.
+  It can be switched off in the tab **Security** ("Check package versions with OSV.dev", on by default). When
+  osv.dev cannot be reached, the report says so under `notChecked` instead of failing.
+- **Origin of the adapters:** not in the ioBroker repository chosen in admin, installed not from npm (GitHub, a URL
+  or a `.tgz`, `common.installedFrom`) — both are **notes**, not alarms; with scope `full` also an installed version
+  that is not published on npm.
+- **Configuration:** admin or web without a login, instances that listen on all interfaces without HTTPS, ioBroker
+  running as root, a Node.js version past its end of support or not an LTS version, js-controller older than in the
+  repository. No login is tried.
+- Scope `quick` uses no network (packages, origin and configuration); `full` (default) also asks OSV.dev and npm.
+- Only the host of pi-agent is checked; other hosts are listed as not checked.
+- Not yet: a baseline of the files of the adapters, a daily check with notifications, open ports and connections.
+
 ## The recorded house (ioBroker.recorder)
 
 [ioBroker.recorder](https://github.com/ioBroker/ioBroker.recorder) records every relevant state of the house without
@@ -676,6 +703,10 @@ the last copy.
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### **WORK IN PROGRESS**
+
+- (sadam6752-tech) Security check (tool `security_check`, stage 1): known malicious (`MAL-`, critical) and vulnerable (high, critical) versions of all installed packages from OSV.dev (only names and versions are sent; can be switched off in the new tab **Security**), adapters from outside npm or the ioBroker repository (notes), and risky settings (admin or web without login, no HTTPS on all interfaces, root, outdated Node.js or js-controller). Only the host of pi-agent; it only reads and warns
 
 ### 0.14.1 (2026-12-08)
 
