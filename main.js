@@ -4,7 +4,7 @@ const utils = require('@iobroker/adapter-core');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const { contextLimitOf, compactionPolicyFor } = require('./lib/context-size');
+const { contextLimitOf, compactionPolicyFor, contextTokensOf } = require('./lib/context-size');
 const { parseAllowlist, parseWriteRules, requestIdFor, isWriteAllowed, toggleColumn } = require('./lib/guard');
 const { createIoBrokerExtension } = require('./lib/tools');
 const { createModelsWithKey, listModels, testModel } = require('./lib/providers');
@@ -425,6 +425,11 @@ class PiAgent extends utils.Adapter {
         this.stopping = false;
         /** One queue per conversation ("root" or "<instance>/<chat id>"): runs of one conversation are serialised. */
         this.queues = new Map();
+        /** Tokens of the last model call per conversation, and the summaries running after an answer (compactAfterAnswer). */
+        this.contextTokens = new Map();
+        this.compacting = new Map();
+        /** From this many tokens of context a conversation is summarised after its answer; 0: never (harnessSettings). */
+        this.compactAt = 0;
         /** Next automatic backup of the conversations (a timer). */
         this.backupTimer = undefined;
         /** Copies to the SFTP server, one after the other. */
@@ -779,6 +784,7 @@ class PiAgent extends utils.Adapter {
      */
     harnessSettings(models, provider, modelId) {
         const limit = contextLimitOf(this.config.contextTokens);
+        this.compactAt = 0;
         if (!limit) {
             return undefined;
         }
@@ -795,10 +801,12 @@ class PiAgent extends utils.Adapter {
             );
             return undefined;
         }
+        this.compactAt = policy.afterAnswer;
         this.log.info(
-            `The context of a request stays below ${limit} tokens (window of ${provider}/${modelId}: ${contextWindow}); older history is summarised`,
+            `The context of a request stays below ${limit} tokens (window of ${provider}/${modelId}: ${contextWindow}); older history is summarised after an answer from ${policy.afterAnswer} tokens on`,
         );
-        return { compaction: { modelOverrides: { [`${provider}/${modelId}`]: policy } } };
+        const { afterAnswer, ...harnessPolicy } = policy;
+        return { compaction: { modelOverrides: { [`${provider}/${modelId}`]: harnessPolicy } } };
     }
 
     /**
@@ -869,6 +877,9 @@ class PiAgent extends utils.Adapter {
                 roundSpoken: conversationId =>
                     this.config.roundSpokenValues !== false && this.speaksAnswers(conversationId),
                 satelliteTimer: (voice, seconds, text) => this.satelliteTimer(voice, seconds, text),
+                contextUsed: (conversationId, usage) =>
+                    this.contextTokens.set(String(conversationId), contextTokensOf(usage)),
+                compactsAfterAnswer: () => this.compactAt > 0,
                 historyInstance: () => this.historyInstance(),
                 recorder: () => this.recorderInstance || '',
                 restartList: this.restartList,
@@ -2876,6 +2887,7 @@ class PiAgent extends utils.Adapter {
                 await this.removePending(requestId);
                 // counted before the answer goes out, so a warning about the daily limit can go with it
                 await this.updateUsage();
+                this.compactAfterAnswer(conversation);
                 return answer;
             } catch (e) {
                 if (!this.stopping) {
@@ -2890,6 +2902,50 @@ class PiAgent extends utils.Adapter {
         void tail.then(() => this.queues.get(key) === tail && this.queues.delete(key));
         admitted.catch(() => undefined);
         return run;
+    }
+
+    /**
+     * Summarise the older part of a conversation in the background once its context passed compactAt (lib/context-size.js):
+     * started after the answer has gone out, so no answer waits for it. The next request starts with the shorter
+     * history.
+     *
+     * A request that comes while the summary runs does not wait for it: it is answered with the history as it is (still
+     * far below the window of the model). The harness places the summary only at a boundary of the conversation, at
+     * once when it is idle, else after the running request, with the entries after its cut kept as they are, so nothing
+     * of that request is lost. Waiting would bring back the delay this avoids, for every request in those seconds. At
+     * most one such summary runs per conversation.
+     *
+     * @param {{ id: unknown, compact: (instructions: string | undefined, context: object) => Promise<unknown> }} conversation conversation handle
+     */
+    compactAfterAnswer(conversation) {
+        const id = String(conversation.id);
+        const tokens = this.contextTokens.get(id) || 0;
+        if (!this.compactAt || tokens <= this.compactAt || this.compacting.has(id) || this.stopping) {
+            return;
+        }
+        const run = (async () => {
+            await new Promise(resolve => setImmediate(resolve)); // after the caller got the answer
+            const started = Date.now();
+            const taskId = await conversation.compact(undefined, this.context);
+            const settled = await this.harness.waitForTask(taskId, this.context);
+            const outcome = settled?.state?.outcome;
+            const seconds = ((Date.now() - started) / 1000).toFixed(1);
+            if (outcome?.status === 'completed' && (outcome.result?.entryId || outcome.result?.submissionId)) {
+                this.contextTokens.delete(id);
+                this.log.debug(`Summarised in background in ${seconds} s (the context had ${tokens} tokens)`);
+            } else {
+                this.log.debug(
+                    `Background summary ended without a summary after ${seconds} s (${outcome?.status || 'unknown'})`,
+                );
+            }
+        })()
+            .catch(e => {
+                if (!this.stopping) {
+                    this.log.warn(`Background summary failed: ${e.message}`);
+                }
+            })
+            .finally(() => this.compacting.delete(id));
+        this.compacting.set(id, run);
     }
 
     /** @param {string} requestId request to drop from the pending list */

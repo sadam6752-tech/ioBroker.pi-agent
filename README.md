@@ -240,14 +240,18 @@ Two limits stop a request before the model is asked, so a runaway costs no token
 - **Tokens per request (context)** (default 0 = up to the window of the model): every request carries the
   instructions, the tool descriptions (together about 5-10k tokens) and the history of the conversation. Without a
   limit the history grows until the window of the model is nearly full (with 128k tokens up to about 100k per request)
-  and is summarised only then. With a limit, e.g. 40000, the older part of a conversation is summarised in the
-  background from three quarters of the limit on and before the request at the limit; the last 30 % of the limit stay
-  word for word. That makes every request cheaper, above all the first one after a pause, when the cache of the
+  and is summarised only then. With a limit, e.g. 40000, the older part of a conversation is summarised once a request
+  passed three quarters of the limit: **after the answer**, in the background, so no answer waits for it (a voice
+  request stays fast); the next request starts with the shorter history. The limit is a target: only a request that
+  would not fit the window of the model is summarised before its answer (an info line in the log says so). A request
+  that comes while a summary runs is answered with the history as it is; the summary is placed after it. The last
+  30 % of the limit stay word for word. That makes every request cheaper, above all the first one after a pause, when the cache of the
   provider is gone and every token costs the full price. A summary is one extra model call. Smallest value 24000;
   32000-48000 suits voice and chat. A satellite conversation that lives for weeks profits most.
   The debug log shows every model call, e.g.
   `Model call deepseek/deepseek-flash: context 41234 tokens (39000 from the cache = 95 %, 2234 new), answer 85, cost $0.00091`,
-  and `Summarising the older part of a conversation (threshold): 58 messages` when a summary starts.
+  `Summarising the older part of a conversation (after the answer): 58 messages` when a summary starts and
+  `Summarised in background in 8.4 s` when it is done.
 
 ### Messengers: Telegram and MAX
 
@@ -675,6 +679,7 @@ the last copy.
 
 ### **WORK IN PROGRESS**
 
+- (sadam6752-tech) With a context limit (Tokens per request) a conversation is summarised after the answer, in the background, instead of before the request: a voice request that crossed the limit no longer waits 8-10 s for the summary. Before the answer only when the context would not fit the window of the model; a request during a running summary is answered with the old history. The debug log tells how long a summary took
 - (sadam6752-tech) `remind_me` has an optional `notify` (`here`, `voice`, `messenger`, `admin`, the same words as `create_job`): a reminder asked on a voice satellite can be sent to the messenger chat ("send me in Telegram in one minute") instead of becoming a timer on the satellite, and one asked in a messenger chat can be spoken by the voice assistant. The target is kept with the reminder (survives restarts) and shown by `list_scheduled`; without a configured messenger the model gets a clear error
 
 ### 0.14.0 (2026-12-08)
