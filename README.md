@@ -559,7 +559,9 @@ from it.
 - **Known malicious and vulnerable versions** (scope `full`): the list is compared with
   [OSV.dev](https://osv.dev) (`querybatch`, ecosystem npm). Only package names and versions are sent. A known
   malicious version (`MAL-…`, OpenSSF malicious packages) is **critical**; vulnerabilities count from **high** on
-  (severity of the database or its CVSS 3 score), with the version that fixes them. The answers are kept for a day.
+  (severity of the database or its CVSS 3 score), with the version that fixes them. One finding per package
+  version lists all its advisories. An adapter without an enabled instance on this host is marked `(off)`. The
+  answers are kept for a day.
   It can be switched off in the tab **Security** ("Check package versions with OSV.dev", on by default). When
   osv.dev cannot be reached, the report says so under `notChecked` instead of failing.
 - **Origin of the adapters:** not in the ioBroker repository chosen in admin, installed not from npm (GitHub, a URL

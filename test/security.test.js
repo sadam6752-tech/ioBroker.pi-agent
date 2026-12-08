@@ -23,7 +23,11 @@ const LOCK = {
             dependencies: { 'evil-pkg': '^1.0.0', 'old-lib': '^2.0.0' },
         },
         'node_modules/iobroker.telegram/node_modules/old-lib': { version: '2.1.0' },
-        'node_modules/iobroker.web': { version: '6.0.0', dependencies: { 'old-lib': '^3.0.0', '@s/ok': '1' } },
+        'node_modules/iobroker.web': {
+            version: '6.0.0',
+            dependencies: { 'old-lib': '^3.0.0', '@s/ok': '1', 'big-lib': '1' },
+        },
+        'node_modules/big-lib': { version: '1.0.0' },
         'node_modules/evil-pkg': { version: '1.0.3' },
         'node_modules/old-lib': { version: '3.0.0' },
         'node_modules/@s/ok': { version: '1.0.0' },
@@ -31,7 +35,7 @@ const LOCK = {
     },
 };
 
-function fakeAdapter({ installedFrom = {}, instances = {}, hosts = ['iobroker'] } = {}) {
+function fakeAdapter({ installedFrom = {}, instances = {}, hosts = ['iobroker'], telegramOff = false } = {}) {
     const adapters = { telegram: '1.0.0', web: '6.0.0', 'js-controller': '7.2.5' };
     const objects = {
         'system.repositories': {
@@ -60,7 +64,7 @@ function fakeAdapter({ installedFrom = {}, instances = {}, hosts = ['iobroker'] 
         instance: [
             {
                 id: 'system.adapter.telegram.0',
-                value: { common: { name: 'telegram', enabled: true, host: 'iobroker' }, native: {} },
+                value: { common: { name: 'telegram', enabled: !telegramOff, host: 'iobroker' }, native: {} },
             },
             {
                 id: 'system.adapter.web.0',
@@ -98,6 +102,15 @@ function fakeNet({ osvDown = false } = {}) {
                         if (key === 'evil-pkg@1.0.3') {
                             return { vulns: [{ id: 'MAL-2026-1234' }] };
                         }
+                        if (key === 'big-lib@1.0.0') {
+                            return {
+                                vulns: [
+                                    { id: 'GHSA-big1-0000-0000' },
+                                    { id: 'GHSA-big2-0000-0000' },
+                                    { id: 'GHSA-big3-0000-0000' },
+                                ],
+                            };
+                        }
                         if (key === 'old-lib@2.1.0') {
                             return { vulns: [{ id: 'GHSA-aaaa-bbbb-cccc' }, { id: 'GHSA-low0-0000-0000' }] };
                         }
@@ -120,6 +133,33 @@ function fakeNet({ osvDown = false } = {}) {
                     ],
                 },
                 'GHSA-low0-0000-0000': { id, summary: 'minor', database_specific: { severity: 'LOW' } },
+                'GHSA-big1-0000-0000': {
+                    id,
+                    summary: 'ReDoS in big-lib',
+                    database_specific: { severity: 'HIGH' },
+                    affected: [
+                        {
+                            package: { name: 'big-lib' },
+                            ranges: [{ events: [{ introduced: '0' }, { fixed: '1.0.5' }] }],
+                        },
+                    ],
+                },
+                'GHSA-big2-0000-0000': {
+                    id,
+                    summary: 'Remote code execution in big-lib',
+                    database_specific: { severity: 'CRITICAL' },
+                    affected: [
+                        {
+                            package: { name: 'big-lib' },
+                            ranges: [{ events: [{ introduced: '0' }, { fixed: '1.2.0' }] }],
+                        },
+                    ],
+                },
+                'GHSA-big3-0000-0000': {
+                    id,
+                    summary: 'Path traversal in big-lib',
+                    database_specific: { severity: 'HIGH' },
+                },
             };
             return reply(200, records[id]);
         }
@@ -169,13 +209,13 @@ test('a known malicious version is critical, a high vulnerability is listed with
     assert.equal(`${mal.package}@${mal.version}`, 'evil-pkg@1.0.3');
     assert.equal(mal.adapter, 'telegram');
     assert.match(mal.fix, /compromised/);
-    assert.equal(result.findings[0], mal, 'the worst first');
+    assert.equal(result.findings[0].severity, 'critical', 'the worst first');
 
     const vuln = result.findings.find(f => f.id === 'GHSA-aaaa-bbbb-cccc');
     assert.equal(vuln.severity, 'high');
     assert.match(vuln.fix, /old-lib 2\.1\.5 or newer/);
     assert.ok(!result.findings.some(f => f.id === 'GHSA-low0-0000-0000'), 'low severity is not reported');
-    assert.deepEqual(result.counts, { critical: 1, high: 1 });
+    assert.deepEqual(result.counts, { critical: 2, high: 1 });
     assert.deepEqual(result.notChecked, []);
     assert.match(result.limit, /does not prove that the system is clean/);
 });
@@ -267,4 +307,27 @@ test('severity from CVSS 3 when the database names none, and the fixed version',
     };
     assert.equal(fixedVersion(vuln, 'a', '1.5.0'), '2.0.1');
     assert.equal(fixedVersion(vuln, 'b', '1.5.0'), '');
+});
+
+test('one finding per package version: the worst severity, all advisories, the version that fixes them all', async () => {
+    const { check } = setup();
+    const result = await check.run('full');
+    const big = result.findings.filter(f => f.package === 'big-lib');
+    assert.equal(big.length, 1);
+    assert.equal(big[0].severity, 'critical');
+    assert.equal(big[0].id, 'GHSA-big2-0000-0000, GHSA-big1-0000-0000, GHSA-big3-0000-0000');
+    assert.match(big[0].detail, /^3 known vulnerabilities, the worst: Remote code execution in big-lib\.$/);
+    assert.match(big[0].fix, /big-lib 1\.2\.0 or newer .*; for 1 of them no fixed version is known yet/);
+});
+
+test('an adapter without an enabled instance on this host is marked (off), and so is its package finding', async () => {
+    const { check } = setup({ telegramOff: true, installedFrom: { telegram: 'https://github.com/x/telegram' } });
+    const result = await check.run('full');
+    const mal = result.findings.find(f => f.kind === 'malicious package');
+    assert.equal(mal.adapter, 'telegram (off)');
+    const old = result.findings.find(f => f.package === 'old-lib');
+    assert.match(old.detail, /None of these adapters has an enabled instance on this host/);
+    const big = result.findings.find(f => f.package === 'big-lib');
+    assert.doesNotMatch(big.detail, /enabled instance/, 'web runs');
+    assert.equal(result.findings.find(f => f.id === 'installed-from-elsewhere').adapter, 'telegram (off)');
 });
