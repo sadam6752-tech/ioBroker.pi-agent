@@ -10,6 +10,7 @@ const {
     acceptsMessages,
     helpText,
     commandNames,
+    commandStandards,
     describedStates,
     statesHelp,
 } = require('../lib/tools');
@@ -339,4 +340,47 @@ test('statesHelp: the whole help stays within 20000 characters', () => {
     assert.ok(help.length < 21_000, `${help.length} characters`);
     assert.match(help, /more states cut\)$/);
     assert.match(help, /x… \(cut\)/, 'each description is cut at 1000 characters');
+});
+
+const PLAYER_HELP = {
+    help: 'A player.',
+    commands: [
+        { command: 'help', write: false },
+        { command: 'getPlayers', write: false, standard: 'media.getPlayers' },
+        { command: 'play', write: true, standard: 'media.play' },
+        { command: 'message.send', write: true, standard: 'message.send' },
+        { command: 'stop', write: true },
+        // not a catalog mark: no family, spaces, not a string
+        { command: 'odd', write: true, standard: 'play' },
+        { command: 'odd2', write: true, standard: 'media.play now' },
+        { command: 'odd3', write: true, standard: 7 },
+    ],
+};
+
+test('standard marks of the shared command catalog: kept with the command, nothing else counts as a mark', () => {
+    assert.deepEqual(commandNames(PLAYER_HELP), [
+        'getPlayers [media.getPlayers]',
+        'play [media.play]',
+        'message.send [message.send]',
+        'stop',
+        'odd',
+        'odd2',
+        'odd3',
+    ]);
+    assert.deepEqual(commandStandards(PLAYER_HELP), ['media.getPlayers', 'media.play', 'message.send']);
+    // an adapter without marks reads as before
+    assert.deepEqual(commandNames(RECORDER_HELP), ['getSnapshot', 'ackAnomaly']);
+    assert.deepEqual(commandStandards(RECORDER_HELP), []);
+    assert.deepEqual(commandStandards(null), []);
+});
+
+test('helpText: marked commands and the hint that a mark means the same command on every adapter', () => {
+    const out = helpText('player.0', PLAYER_HELP);
+    assert.match(out, /Commands that only read: help, getPlayers \[media\.getPlayers\]\n/);
+    assert.match(
+        out,
+        /Commands that change something: play \[media\.play\], message\.send \[message\.send\], stop, odd/,
+    );
+    assert.match(out, /every command with the same mark takes the same parameters .* \{error, reason\}/);
+    assert.doesNotMatch(helpText('recorder.0', RECORDER_HELP), /mark in square brackets/);
 });

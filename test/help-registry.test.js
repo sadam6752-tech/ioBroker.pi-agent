@@ -410,3 +410,42 @@ test('without the list (an older setup) the instructions render without the inst
     assert.match(text, /You control an ioBroker smart home/);
     assert.doesNotMatch(text, /Instances that describe themselves|UPDATED/);
 });
+
+test('catalog marks: shown in the list with a hint, and list_instances finds the instances by mark or family', async () => {
+    const { adapter, registry, instructions, call } = await setup();
+    adapter.helps['youtube-remote.0'] = {
+        help: 'youtube: a video ID or a URL.',
+        commands: [
+            { command: 'play', write: true, standard: 'media.play' },
+            { command: 'getPlayers', write: false, standard: 'media.getPlayers' },
+            { command: 'cast', write: true },
+        ],
+    };
+    await registry.start();
+    assert.deepEqual(registry.standards().get('youtube-remote.0'), ['media.play', 'media.getPlayers']);
+    assert.deepEqual(registry.standards().get('recorder.0'), []);
+
+    const text = await instructions('c1');
+    assert.match(text, /youtube-remote\.0 \(play \[media\.play\], getPlayers \[media\.getPlayers\], cast\)/);
+    assert.match(text, /A mark in square brackets after a command, such as play \[media\.play\]/);
+
+    const rows = r => JSON.parse(r.output[0].text).rows.map(row => [row.instance, row.standards]);
+    assert.deepEqual(rows(await call('list_instances', { standard: 'media.play' }, 'c1')), [
+        ['youtube-remote.0', ['media.play', 'media.getPlayers']],
+    ]);
+    assert.deepEqual(rows(await call('list_instances', { standard: 'media' }, 'c1')).length, 1);
+    assert.deepEqual(rows(await call('list_instances', { standard: 'camera.snapshot' }, 'c1')), []);
+    // without a filter every instance, the marks only where there are some
+    const all = rows(await call('list_instances', {}, 'c1'));
+    assert.ok(all.length > 1);
+    assert.deepEqual(
+        all.filter(([, marks]) => marks),
+        [['youtube-remote.0', ['media.play', 'media.getPlayers']]],
+    );
+});
+
+test('without any catalog mark the instructions have no hint about marks', async () => {
+    const { registry, instructions } = await setup();
+    await registry.start();
+    assert.doesNotMatch(await instructions('c1'), /mark in square brackets/);
+});

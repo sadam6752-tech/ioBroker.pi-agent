@@ -527,6 +527,17 @@ remembers what an older version could do. So pi-agent keeps the helps current:
   help again. The notes are kept in `adapter-knowledge.json` in the data directory of the instance, for the last 300
   conversations.
 
+Commands of the [shared command catalog](https://github.com/ioBroker/ioBroker.assistant/blob/main/HELP.md) carry a
+mark in the help answer, e.g. `{command: 'play', write: true, standard: 'media.play'}`. A command with the same mark
+takes the same parameters and answers alike on every adapter (on failure `{error, reason}`).
+
+- The model sees the mark next to the command, in the list of the instances that describe themselves and in the
+  answer of `adapter_help`: `play [media.play]`. A short rule in its instructions says that any running instance with
+  that mark will do.
+- `list_instances` names the marks of each instance in `standards`; with the parameter `standard` it lists only the
+  instances with that mark (`camera.snapshot`) or of that family (`camera`).
+- A mark that is not `<family>.<command>` is ignored; adapters without marks are read as before.
+
 ## The recorded house (ioBroker.recorder)
 
 [ioBroker.recorder](https://github.com/ioBroker/ioBroker.recorder) records every relevant state of the house without
@@ -658,6 +669,10 @@ the last copy.
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### **WORK IN PROGRESS**
+
+- (sadam6752-tech) Commands of the shared command catalog of ioBroker (`standard: 'media.play'` in the help answer of an adapter) are shown to the model with their mark, `play [media.play]`, with the rule that the same mark means the same command on every adapter; `list_instances` names the marks of each instance and filters by mark or family (`standard`)
 
 ### 0.13.1 (2026-12-03)
 
