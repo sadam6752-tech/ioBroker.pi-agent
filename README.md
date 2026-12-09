@@ -734,7 +734,7 @@ the last copy.
     ### **WORK IN PROGRESS**
 -->
 
-### **WORK IN PROGRESS**
+### 0.15.1 (2026-12-09)
 
 - (sadam6752-tech) Security check, stage 2: a hash of every code file of every installed package is kept, and a file changed without a new version of its package is reported (high); what is new since the last check is marked `new` (adapters and versions, packages with an install script, javascript scripts with risky calls). With the new setting "Check every day and report new findings" (tab **Security**, on by default, 06:30) pi-agent checks by itself every day and 10 minutes after an adapter was installed or updated, and reports new findings to the notifications of ioBroker (bell in admin) and to the messenger chats
 - (sadam6752-tech) Security check, stage 3 (Linux): new open ports and processes, new networks of outgoing connections, connections to ports of mining pools, and a long high CPU load, from `/proc` every 5 minutes after a time of learning (new setting "Watch ports, connections and CPU", on by default); on Windows and macOS the long high CPU load of the instances from `system.adapter.<instance>.cpu`
@@ -756,11 +756,6 @@ the last copy.
 ### 0.13.1 (2026-12-03)
 
 - (sadam6752-tech) Telegram: a pressed inline button of another adapter or script (e.g. the poster buttons of movieswipe) is no longer answered as a chat message; the telegram adapter writes the button data to `communicate.request` like a message
-
-### 0.13.0 (2026-12-02)
-
-- (sadam6752-tech) The pi libraries (chord, pi-ai, pi-codemode, pi-durable, pi-schema) are updated from 1.5.2 to 1.7.0 together: newer models of the providers (e.g. GPT-6.2 Sol and Astra for OpenAI), more temporary provider errors are retried, and fixes of the providers
-- (sadam6752-tech) **No way back without the backup:** Pi Durable 1.6.0 and later write the conversation store in a new format (tool calls v4, model requests v3) that pi-agent 0.12.x cannot use correctly: a tool call or model request that is still open is blocked there (`task_too_old`). At the first start of this version the conversations are therefore saved automatically before the store is converted, as `pi-agent.0.storage/backups/pi-agent-preupgrade-<time>.sqlite.gz` (never deleted automatically); without that copy the store is not opened. To go back to 0.12.x, install it and restore this backup in the tab **Backup**; conversations since the update are lost then
 
 Older changes are listed in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 
