@@ -56,6 +56,7 @@ const {
     newAdapters,
 } = require('./lib/updates');
 const { createSecurityCheck } = require('./lib/security');
+const { notifyText, isAlert } = require('./lib/security-watch');
 const {
     copyBackupToRemote,
     settingsForConnectionTest,
@@ -80,7 +81,7 @@ const BACKUP_COMMANDS = [
     'listRemoteBackups',
     'restoreFromRemote',
 ];
-const { resolveTimeZone, timeZoneOptions, formatLocal } = require('./lib/time');
+const { resolveTimeZone, timeZoneOptions, formatLocal, parseLocalTime } = require('./lib/time');
 const { channelsFromConfig, legacyRows, chatKey, parseChatKey, migrateChats } = require('./lib/channels');
 const { createDrivers, messengerType, MESSENGER_ADAPTERS } = require('./lib/messengers');
 const { ADMIN, ADMIN_INSTRUCTIONS, historyOf, userText, withNotices, createAdminChat } = require('./lib/admin-chat');
@@ -443,6 +444,11 @@ class PiAgent extends utils.Adapter {
         this.compactAt = 0;
         /** Next automatic backup of the conversations (a timer). */
         this.backupTimer = undefined;
+        /** Next daily security check (a timer), and the one after an adapter was installed or updated. */
+        this.securityTimer = undefined;
+        this.securityAfterInstall = undefined;
+        /** Wait after an adapter object changed before the check: installing writes it more than once. */
+        this.securityAfterInstallMs = 10 * 60_000;
         /** Copies to the SFTP server, one after the other. */
         this.remoteQueue = Promise.resolve();
         this.readyPromise = new Promise(resolve => {
@@ -521,6 +527,7 @@ class PiAgent extends utils.Adapter {
             // an update of pi-agent itself restarted the instance: tell the chat that asked for it
             await this.reportSelfUpdate();
             await this.scheduleAutoBackup();
+            this.scheduleSecurityCheck();
             await this.setStateAsync('info.connection', { val: true, ack: true });
             this.markReady();
 
@@ -2267,6 +2274,76 @@ class PiAgent extends utils.Adapter {
         this.backupTimer = this.setTimeout(() => void this.runAutoBackup(), delay);
     }
 
+    /** Plan the next daily security check at `securityTime` in the time zone of the house; off without `securityDaily`. */
+    scheduleSecurityCheck() {
+        this.clearTimeout(this.securityTimer);
+        this.securityTimer = undefined;
+        if (this.config.securityDaily === false || this.stopping) {
+            return;
+        }
+        const time = /^\d{1,2}:\d{2}$/.test(String(this.config.securityTime || '').trim())
+            ? String(this.config.securityTime).trim()
+            : '06:30';
+        let at = parseLocalTime(time, this.timeZone);
+        if (!Number.isFinite(at) || at <= Date.now()) {
+            at = Date.now() + 24 * 60 * 60_000;
+        }
+        this.log.debug(`Next security check ${formatLocal(at, this.timeZone)}`);
+        this.securityTimer = this.setTimeout(() => {
+            this.securityTimer = undefined;
+            void this.runSecurityCheck('daily').finally(() => this.scheduleSecurityCheck());
+        }, at - Date.now());
+    }
+
+    /**
+     * The automatic security check: the full check, then a message about the new findings (not the notes) to the
+     * notification of ioBroker and to the messenger chats, as chosen in the settings. The first check tells the
+     * counts once.
+     *
+     * @param {string} reason "daily" or "after install", for the log
+     */
+    async runSecurityCheck(reason) {
+        if (this.stopping) {
+            return;
+        }
+        let report;
+        try {
+            report = await this.security.run('full');
+        } catch (e) {
+            this.log.warn(`Security check (${reason}) failed: ${e.message}`);
+            return;
+        }
+        const counts = Object.entries(report.counts)
+            .map(([severity, n]) => `${n} ${severity}`)
+            .join(', ');
+        this.log.info(
+            `Security check (${reason}): ${counts || 'no findings'}, ${report.newFindings} new, ${report.notChecked.length} not checked`,
+        );
+        const text = notifyText(report, await this.systemLanguage());
+        if (!text || this.stopping) {
+            return;
+        }
+        if (this.config.securityNotifyAdmin !== false) {
+            try {
+                await this.registerNotification('pi-agent', isAlert(report) ? 'securityIssues' : 'securityNotes', text);
+            } catch (e) {
+                this.log.warn(`Security check: the notification of ioBroker failed: ${e.message}`);
+            }
+        }
+        if (this.config.securityNotifyMessenger !== false) {
+            const chats = Object.keys(this.chats).filter(
+                key => !key.startsWith('sendTo:') && this.channels.has(parseChatKey(key, '').instance),
+            );
+            for (const key of chats) {
+                try {
+                    await this.sendToTarget(key, `🛡️ ${text}`, text, 'Security check');
+                } catch (e) {
+                    this.log.warn(`Security check: message to ${key} failed: ${e.message}`);
+                }
+            }
+        }
+    }
+
     /** Run one automatic backup; a failure is retried after one hour. */
     async runAutoBackup() {
         this.backupTimer = undefined;
@@ -2639,6 +2716,14 @@ class PiAgent extends utils.Adapter {
         if (String(id).startsWith('system.adapter.fullcalendar.')) {
             void this.refreshSchedulers();
             return;
+        }
+        if (/^system\.adapter\.[^.]+$/.test(String(id)) && changed?.type === 'adapter' && this.securityTimer) {
+            // an adapter was installed or updated: check once things have settled
+            this.clearTimeout(this.securityAfterInstall);
+            this.securityAfterInstall = this.setTimeout(() => {
+                this.securityAfterInstall = undefined;
+                void this.runSecurityCheck('after install');
+            }, this.securityAfterInstallMs);
         }
         if (/^system\.adapter\.recorder\.\d+$/.test(String(id))) {
             // installing writes the object more than once: look once things have settled
@@ -3690,6 +3775,8 @@ class PiAgent extends utils.Adapter {
     onUnload(callback) {
         this.stopping = true;
         this.clearTimeout(this.backupTimer);
+        this.clearTimeout(this.securityTimer);
+        this.clearTimeout(this.securityAfterInstall);
         this.watches.stop();
         this.jobs.stop();
         this.textConfirmations.stop();

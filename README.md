@@ -570,9 +570,25 @@ from it.
 - **Configuration:** admin or web without a login, instances that listen on all interfaces without HTTPS, ioBroker
   running as root, a Node.js version past its end of support or not an LTS version, js-controller older than in the
   repository. No login is tried.
-- Scope `quick` uses no network (packages, origin and configuration); `full` (default) also asks OSV.dev and npm.
 - Only the host of pi-agent is checked; other hosts are listed as not checked.
-- Not yet: a baseline of the files of the adapters, a daily check with notifications, open ports and connections.
+- **Changed files:** the first check keeps a hash of every code file (`.js`, `.cjs`, `.mjs`, `.node`, `.sh`) of every
+  installed package, adapters and their dependencies, in `security-state.json.gz` in the data directory of the
+  instance. A code file that changed while its package kept its version and its lockfile integrity is **high**: this
+  is how a replaced package looks (a patch you applied yourself looks the same). It is reported until the file is as
+  before again or the package is installed anew; a new version or a reinstall from a file is a new baseline. Later
+  checks read only the files whose size or time changed.
+- **New since the last check:** new adapters and adapter versions (notes), packages that came in and run a script at
+  install (`preinstall`, `install`, `postinstall`; **medium**), and javascript scripts that were added or changed and
+  use risky calls (`exec`, `child_process`, `eval` **medium**; `require`, file access, network **low**). Every finding
+  that was not there in the last check is marked `new`.
+- **Every day and after an install** (tab **Security**, "Check every day and report new findings", on by default, at
+  06:30 in the time zone of the house): pi-agent runs the full check by itself, and once more 10 minutes after an
+  adapter was installed or updated. It reports only the new findings, not the notes, to the notifications of ioBroker
+  (the bell in admin; critical and high as an alert) and to the messenger chats, each as chosen there. The first
+  check reports the counts once. The notifications can be sent on by the notification-manager adapter.
+- Scope `quick` uses no network (packages, origin, configuration and changed files); `full` (default) also asks
+  OSV.dev and npm.
+- Not yet: open ports and outgoing connections, a review of one suspicious package by the model.
 
 ## The recorded house (ioBroker.recorder)
 
@@ -705,6 +721,10 @@ the last copy.
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### **WORK IN PROGRESS**
+
+- (sadam6752-tech) Security check, stage 2: a hash of every code file of every installed package is kept, and a file changed without a new version of its package is reported (high); what is new since the last check is marked `new` (adapters and versions, packages with an install script, javascript scripts with risky calls). With the new setting "Check every day and report new findings" (tab **Security**, on by default, 06:30) pi-agent checks by itself every day and 10 minutes after an adapter was installed or updated, and reports new findings to the notifications of ioBroker (bell in admin) and to the messenger chats
 
 ### 0.15.0 (2026-12-09)
 

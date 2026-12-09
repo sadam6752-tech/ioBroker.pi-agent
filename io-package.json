@@ -202,6 +202,103 @@
 		"speechApiKey",
 		"docsToken"
 	],
+	"notifications": [
+		{
+			"scope": "pi-agent",
+			"name": {
+				"en": "pi-agent",
+				"de": "pi-agent",
+				"ru": "pi-agent",
+				"pt": "pi-agent",
+				"nl": "pi-agent",
+				"fr": "pi-agent",
+				"it": "pi-agent",
+				"es": "pi-agent",
+				"pl": "pi-agent",
+				"uk": "pi-agent",
+				"zh-cn": "pi-agent"
+			},
+			"description": {
+				"en": "Messages of the pi-agent security check",
+				"de": "Meldungen der Sicherheitsprüfung von pi-agent",
+				"ru": "Сообщения проверки безопасности pi-agent",
+				"pt": "Mensagens da verificação de segurança do pi-agent",
+				"nl": "Meldingen van de beveiligingscontrole van pi-agent",
+				"fr": "Messages de la vérification de sécurité de pi-agent",
+				"it": "Messaggi del controllo di sicurezza di pi-agent",
+				"es": "Mensajes de la comprobación de seguridad de pi-agent",
+				"pl": "Komunikaty sprawdzenia bezpieczeństwa pi-agent",
+				"uk": "Повідомлення перевірки безпеки pi-agent",
+				"zh-cn": "pi-agent 安全检查的消息"
+			},
+			"categories": [
+				{
+					"category": "securityIssues",
+					"name": {
+						"en": "Security findings",
+						"de": "Sicherheitsfunde",
+						"ru": "Находки безопасности",
+						"pt": "Descobertas de segurança",
+						"nl": "Beveiligingsbevindingen",
+						"fr": "Découvertes de sécurité",
+						"it": "Risultati di sicurezza",
+						"es": "Hallazgos de seguridad",
+						"pl": "Znaleziska bezpieczeństwa",
+						"uk": "Знахідки безпеки",
+						"zh-cn": "安全发现"
+					},
+					"description": {
+						"en": "New critical or high findings of the security check",
+						"de": "Neue kritische oder hohe Funde der Sicherheitsprüfung",
+						"ru": "Новые критичные или высокие находки проверки безопасности",
+						"pt": "Novas descobertas críticas ou altas da verificação de segurança",
+						"nl": "Nieuwe kritieke of hoge bevindingen van de beveiligingscontrole",
+						"fr": "Nouvelles découvertes critiques ou élevées de la vérification de sécurité",
+						"it": "Nuovi risultati critici o alti del controllo di sicurezza",
+						"es": "Nuevos hallazgos críticos o altos de la comprobación de seguridad",
+						"pl": "Nowe krytyczne lub wysokie znaleziska sprawdzenia bezpieczeństwa",
+						"uk": "Нові критичні або високі знахідки перевірки безпеки",
+						"zh-cn": "安全检查的新的严重或高风险发现"
+					},
+					"severity": "alert",
+					"regex": [],
+					"limit": 5
+				},
+				{
+					"category": "securityNotes",
+					"name": {
+						"en": "Security hints",
+						"de": "Sicherheitshinweise",
+						"ru": "Подсказки безопасности",
+						"pt": "Indicações de segurança",
+						"nl": "Beveiligingshints",
+						"fr": "Indications de sécurité",
+						"it": "Indicazioni di sicurezza",
+						"es": "Indicaciones de seguridad",
+						"pl": "Wskazówki bezpieczeństwa",
+						"uk": "Підказки безпеки",
+						"zh-cn": "安全提示"
+					},
+					"description": {
+						"en": "New medium or low findings of the security check",
+						"de": "Neue mittlere oder niedrige Funde der Sicherheitsprüfung",
+						"ru": "Новые средние или низкие находки проверки безопасности",
+						"pt": "Novas descobertas médias ou baixas da verificação de segurança",
+						"nl": "Nieuwe middelmatige of lage bevindingen van de beveiligingscontrole",
+						"fr": "Nouvelles découvertes moyennes ou faibles de la vérification de sécurité",
+						"it": "Nuovi risultati medi o bassi del controllo di sicurezza",
+						"es": "Nuevos hallazgos medios o bajos de la comprobación de seguridad",
+						"pl": "Nowe średnie lub niskie znaleziska sprawdzenia bezpieczeństwa",
+						"uk": "Нові середні або низькі знахідки перевірки безпеки",
+						"zh-cn": "安全检查的新的中等或低风险发现"
+					},
+					"severity": "notify",
+					"regex": [],
+					"limit": 5
+				}
+			]
+		}
+	],
 	"protectedNative": [
 		"apiKey",
 		"remotePassword",
@@ -218,6 +315,10 @@
 		"writeRules": [],
 		"allowUpdates": false,
 		"securityOsv": true,
+		"securityDaily": true,
+		"securityTime": "06:30",
+		"securityNotifyAdmin": true,
+		"securityNotifyMessenger": true,
 		"textConfirmation": false,
 		"roundSpokenValues": true,
 		"allowScripts": false,

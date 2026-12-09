@@ -617,6 +617,54 @@
                     "md": 12,
                     "lg": 12,
                     "xl": 12
+                },
+                "securityDaily": {
+                    "type": "checkbox",
+                    "label": "Check every day and report new findings",
+                    "help": "The full check runs once a day and after an adapter was installed or updated. Only new findings are reported, notes are not; the first check reports the counts once. The hashes of the code files of all packages are kept, to find files changed without a new version.",
+                    "default": true,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "securityTime": {
+                    "type": "text",
+                    "label": "Time of the daily check",
+                    "default": "06:30",
+                    "newLine": true,
+                    "hidden": "!data.securityDaily",
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 3,
+                    "lg": 2,
+                    "xl": 2
+                },
+                "securityNotifyAdmin": {
+                    "type": "checkbox",
+                    "label": "Report to the notifications of ioBroker (bell in admin)",
+                    "default": true,
+                    "newLine": true,
+                    "hidden": "!data.securityDaily",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "securityNotifyMessenger": {
+                    "type": "checkbox",
+                    "label": "Report to the messenger chats",
+                    "default": true,
+                    "newLine": true,
+                    "hidden": "!data.securityDaily",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
                 }
             }
         },

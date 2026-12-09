@@ -52,6 +52,11 @@ declare global {
             /** Updates of adapters by the agent since 0.7.0 (tab "Write permissions"). */
             allowUpdates: boolean;
             securityOsv: boolean;
+            /** Daily security check since 0.16.0 (tab "Security"). */
+            securityDaily: boolean;
+            securityTime: string;
+            securityNotifyAdmin: boolean;
+            securityNotifyMessenger: boolean;
             /** Confirmations by text in the conversations of sendTo callers since 0.7.2 (tab "Write permissions"). */
             textConfirmation: boolean;
             /** Temperatures, percentages and wind as whole numbers for callers that speak the answers (0.10.3). */

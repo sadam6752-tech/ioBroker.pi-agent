@@ -210,7 +210,7 @@ export interface Policy {
 export interface SecurityFinding {
     /** critical, high, medium, low or note */
     severity: string;
-    /** malicious package, vulnerable package, origin or configuration */
+    /** malicious package, vulnerable package, origin, configuration, changed files, install script, new or script */
     kind: string;
     /** the adapter or instance it concerns */
     adapter: string;
@@ -224,6 +224,8 @@ export interface SecurityFinding {
     detail: string;
     /** what to do */
     fix: string;
+    /** not found in the last check */
+    new?: boolean;
 }
 
 /** The answer of the security check (lib/security.js). */
@@ -234,6 +236,12 @@ export interface SecurityReport {
     scope: string;
     /** local time of the check, e.g. "2026-12-09 00:49 (Europe/Berlin)" */
     checkedAt: string;
+    /** local time of the check before, the one "new" is counted against */
+    lastCheck?: string;
+    /** no check before: nothing is marked new, the baseline is taken now */
+    firstCheck?: boolean;
+    /** findings marked new */
+    newFindings: number;
     /** packages in the inventory */
     packages: number;
     /** adapters of this host */
@@ -248,6 +256,34 @@ export interface SecurityReport {
     notChecked: string[];
     /** what the check cannot do */
     limit: string;
+}
+
+/** Hashes of the code files of one package (lib/security-watch.js). */
+export interface PackageDigest {
+    /** version and lockfile integrity: a new one is a new baseline */
+    key: string;
+    /** path in the package -> [size, mtime (ms), sha256 or "" when too big to hash] */
+    files: Record<string, [number, number, string]>;
+    /** for the files that differ from the baseline, what they were then ("" when the file was not there) */
+    base?: Record<string, string>;
+}
+
+/** The state of the last security check (lib/security-watch.js). */
+export interface WatchState {
+    /** format */
+    v: number;
+    /** time of the check (ms) */
+    at: number;
+    /** path in package-lock.json -> digest */
+    packages: Record<string, PackageDigest>;
+    /** adapter -> version */
+    adapters: Record<string, string>;
+    /** name@version of the packages with an install script */
+    installScripts: string[];
+    /** script id -> hash of its source */
+    scripts: Record<string, string>;
+    /** key of a finding -> its kind */
+    seen: Record<string, string>;
 }
 
 /** A vulnerability record of OSV.dev, as far as the security check reads it. */
