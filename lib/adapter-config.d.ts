@@ -57,6 +57,8 @@ declare global {
             securityTime: string;
             securityNotifyAdmin: boolean;
             securityNotifyMessenger: boolean;
+            /** Ports, connections and CPU for the security check since 0.16.0 (tab "Security"). */
+            securityBehaviour: boolean;
             /** Confirmations by text in the conversations of sendTo callers since 0.7.2 (tab "Write permissions"). */
             textConfirmation: boolean;
             /** Temperatures, percentages and wind as whole numbers for callers that speak the answers (0.10.3). */

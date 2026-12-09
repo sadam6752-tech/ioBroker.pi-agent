@@ -319,6 +319,7 @@
 		"securityTime": "06:30",
 		"securityNotifyAdmin": true,
 		"securityNotifyMessenger": true,
+		"securityBehaviour": true,
 		"textConfirmation": false,
 		"roundSpokenValues": true,
 		"allowScripts": false,

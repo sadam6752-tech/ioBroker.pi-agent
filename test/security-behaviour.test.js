@@ -1,0 +1,260 @@
+'use strict';
+
+// security_check, stage 3 (lib/security-behaviour.js): ports, connections and CPU from /proc, after learning.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const {
+    procAddress,
+    parseSockets,
+    isLocalAddress,
+    networkOf,
+    processName,
+    createBehaviourWatch,
+} = require('../lib/security-behaviour');
+
+const HOUR = 3_600_000;
+const START = Date.parse('2026-12-09T10:00:00Z');
+const UID = 1001;
+const HEADER = '  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode';
+
+/** A line of /proc/net/tcp: addresses as hex, port, state, uid, inode. */
+const line = (local, remote, state, uid, inode) =>
+    `   0: ${local} ${remote} ${state} 00000000:00000000 00:00000000 00000000  ${uid}        0 ${inode} 1 0 100 0 0 10 0`;
+/** 0.0.0.0:8081 */
+const ANY_8081 = '00000000:1F91';
+/** 127.0.0.1:9000 */
+const LOCAL_9000 = '0100007F:2328';
+
+/**
+ * A /proc that a test changes between samples.
+ *
+ * @returns {{ proc: any, world: { tcp: string[], procs: Record<string, { name: string, uid: number, ticks: number, sockets: string[] }> } }} fake
+ */
+function fakeProc() {
+    const world = { tcp: [], procs: {} };
+    const proc = {
+        read: rel => {
+            if (rel === 'net/tcp') {
+                return [HEADER, ...world.tcp].join('\n');
+            }
+            if (rel.startsWith('net/')) {
+                return HEADER;
+            }
+            const [pid, file] = rel.split('/');
+            const p = world.procs[pid];
+            if (!p) {
+                return null;
+            }
+            if (file === 'status') {
+                return `Name:\tx\nUid:\t${p.uid}\t${p.uid}\t${p.uid}\t${p.uid}\n`;
+            }
+            if (file === 'stat') {
+                return `${pid} (${p.name}) S 1 1 1 0 -1 4194560 0 0 0 0 ${p.ticks} 0 0 0 20 0 1 0`;
+            }
+            if (file === 'cmdline') {
+                return `${p.name}\0`;
+            }
+            return null;
+        },
+        pids: () => Object.keys(world.procs),
+        sockets: pid => world.procs[pid]?.sockets ?? [],
+    };
+    return { proc, world };
+}
+
+function watchOf(fake, clock) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-agent-beh-'));
+    return createBehaviourWatch({
+        dataDir: () => dir,
+        log: { debug: () => {} },
+        proc: fake.proc,
+        now: () => clock.now,
+        uid: UID,
+        ticksPerSecond: 100,
+    });
+}
+
+const fmt = ts => new Date(ts).toISOString().slice(0, 16);
+
+test('addresses of /proc/net: IPv4, IPv6, mapped IPv4; local addresses and networks', () => {
+    assert.equal(procAddress('0100007F'), '127.0.0.1');
+    assert.equal(procAddress('0101A8C0'), '192.168.1.1');
+    assert.equal(procAddress('00000000000000000000000001000000'), '::1');
+    assert.equal(procAddress('0000000000000000FFFF00000101A8C0'), '192.168.1.1');
+    assert.equal(procAddress('B80D0120000000000000000001000000'), '2001:db8::1');
+    assert.equal(isLocalAddress('192.168.1.15'), true);
+    assert.equal(isLocalAddress('fd00::1'), true);
+    assert.equal(isLocalAddress('142.250.74.46'), false);
+    assert.equal(networkOf('142.250.74.46'), '142.250.74.0/24');
+    assert.equal(networkOf('2a00:1450:4001:81c::200e'), '2a00:1450:4001::/48');
+    const [s] = parseSockets([HEADER, line(ANY_8081, '00000000:0000', '0A', UID, '111')].join('\n'), 'tcp');
+    assert.deepEqual([s.local, s.localPort, s.state, s.uid, s.inode], ['0.0.0.0', 8081, '0A', UID, '111']);
+});
+
+test('process names: adapter titles, node scripts, commands', () => {
+    assert.equal(processName('io.telegram.0\0', 'node'), 'io.telegram.0');
+    assert.equal(processName('iobroker.js-controller\0', 'node'), 'iobroker.js-controller');
+    assert.equal(processName('/usr/bin/node\0/opt/x/worker.js\0', 'node'), 'node worker.js');
+    assert.equal(processName('/tmp/.x/xmrig\0-o\0pool\0', 'xmrig'), 'xmrig');
+    assert.equal(processName('', 'kworker'), 'kworker');
+});
+
+test('stage 3: nothing is new while learning; a new port on all interfaces and a new process after', () => {
+    const clock = { now: START };
+    const fake = fakeProc();
+    fake.world.procs['10'] = { name: 'io.admin.0', uid: UID, ticks: 0, sockets: ['111'] };
+    fake.world.tcp.push(line(ANY_8081, '00000000:0000', '0A', UID, '111'));
+    const watch = watchOf(fake, clock);
+    watch.sample();
+    let result = watch.findings(fmt);
+    assert.deepEqual(result.findings, []);
+    assert.ok(result.notChecked.some(n => /^new ports and processes: learning what is usual until/.test(n)));
+
+    // after the learning day: a new port and a new process
+    clock.now = START + 25 * HOUR;
+    fake.world.procs['20'] = { name: 'io.evil.0', uid: UID, ticks: 0, sockets: ['222', '333'] };
+    fake.world.procs['30'] = { name: 'helper', uid: UID, ticks: 0, sockets: [] };
+    fake.world.tcp.push(line('00000000:115C', '00000000:0000', '0A', UID, '222'));
+    fake.world.tcp.push(line(LOCAL_9000, '00000000:0000', '0A', UID, '333'));
+    watch.sample();
+    result = watch.findings(fmt);
+    const by = kind => result.findings.filter(f => f.kind === kind).map(f => [f.severity, f.adapter, f.id]);
+    assert.deepEqual(by('new port'), [
+        ['medium', 'io.evil.0', 'port tcp/4444'],
+        ['note', 'io.evil.0', 'port tcp/9000 on 127.0.0.1'],
+    ]);
+    assert.deepEqual(by('new process'), [['note', 'helper', 'process helper']]);
+    assert.ok(!result.notChecked.some(n => /ports and processes/.test(n)));
+
+    // a week later they are usual
+    clock.now = START + 25 * HOUR + 8 * 24 * HOUR;
+    watch.sample();
+    assert.equal(watch.findings(fmt).findings.filter(f => f.kind === 'new port').length, 0);
+});
+
+test('stage 3: connections to a mining port at once, new networks after a week of learning', () => {
+    const clock = { now: START };
+    const fake = fakeProc();
+    fake.world.procs['10'] = { name: 'io.cloud.0', uid: UID, ticks: 0, sockets: ['500', '501'] };
+    // 142.250.74.46:443 and 51.15.1.2:3333
+    fake.world.tcp.push(line('0F01A8C0:C350', '2E4AFA8E:01BB', '01', UID, '500'));
+    fake.world.tcp.push(line('0F01A8C0:C351', '02010F33:0D05', '01', UID, '501'));
+    const watch = watchOf(fake, clock);
+    watch.sample();
+    const first = watch.findings(fmt).findings;
+    assert.deepEqual(
+        first.map(f => [f.severity, f.kind, f.adapter]),
+        [['high', 'suspicious connection', 'io.cloud.0']],
+    );
+    assert.match(first[0].detail, /51\.15\.1\.2:3333/);
+
+    // after the week: a network the process did not talk to before
+    clock.now = START + 8 * 24 * HOUR;
+    fake.world.tcp = [line('0F01A8C0:C352', '08080808:01BB', '01', UID, '500')];
+    watch.sample();
+    const later = watch.findings(fmt).findings.filter(f => f.kind === 'new connection');
+    assert.equal(later.length, 1);
+    assert.match(later[0].detail, /8\.8\.8\.8:443 \(8\.8\.8\.0\/24/);
+});
+
+test('stage 3: a long high CPU load: medium for an adapter, high for another process of the ioBroker user', () => {
+    const clock = { now: START };
+    const fake = fakeProc();
+    fake.world.procs['10'] = { name: 'io.loop.0', uid: UID, ticks: 0, sockets: [] };
+    fake.world.procs['11'] = { name: 'xmrig', uid: UID, ticks: 0, sockets: [] };
+    fake.world.procs['12'] = { name: 'io.calm.0', uid: UID, ticks: 0, sockets: [] };
+    fake.world.procs['13'] = { name: 'postgres', uid: 999, ticks: 0, sockets: [] };
+    const watch = watchOf(fake, clock);
+    watch.sample();
+    // 13 samples of 5 minutes: 95 % for the two, 5 % for the calm one, other users are not looked at
+    for (let i = 1; i <= 13; i++) {
+        clock.now = START + i * 5 * 60_000;
+        fake.world.procs['10'].ticks += 0.95 * 300 * 100;
+        fake.world.procs['11'].ticks += 0.95 * 300 * 100;
+        fake.world.procs['12'].ticks += 0.05 * 300 * 100;
+        fake.world.procs['13'].ticks += 300 * 100;
+        watch.sample();
+    }
+    const load = watch.findings(fmt).findings.filter(f => f.kind === 'high load');
+    assert.deepEqual(
+        load.map(f => [f.severity, f.adapter]),
+        [
+            ['medium', 'io.loop.0'],
+            ['high', 'xmrig'],
+        ],
+    );
+    assert.match(load[0].detail, /about 95 % of a CPU core for 65 min/);
+
+    // the load goes down: no longer reported
+    clock.now += 5 * 60_000;
+    watch.sample();
+    assert.equal(watch.findings(fmt).findings.filter(f => f.kind === 'high load').length, 0);
+});
+
+test('stage 3: the state survives a restart; without /proc it says so', () => {
+    const clock = { now: START };
+    const fake = fakeProc();
+    fake.world.procs['10'] = { name: 'io.admin.0', uid: UID, ticks: 0, sockets: ['111'] };
+    fake.world.tcp.push(line(ANY_8081, '00000000:0000', '0A', UID, '111'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-agent-beh-'));
+    const make = () =>
+        createBehaviourWatch({
+            dataDir: () => dir,
+            log: { debug: () => {} },
+            proc: fake.proc,
+            now: () => clock.now,
+            uid: UID,
+        });
+    const watch = make();
+    watch.sample();
+    watch.save();
+    // after the restart the known port is still known: no "new port" a day later
+    clock.now = START + 25 * HOUR;
+    const again = make();
+    again.sample();
+    assert.equal(again.findings(fmt).findings.length, 0);
+
+    const none = createBehaviourWatch({
+        dataDir: () => dir,
+        log: { debug: () => {} },
+        proc: { read: () => null, pids: () => [], sockets: () => [] },
+    });
+    assert.equal(none.available, false);
+    assert.match(none.findings(fmt).notChecked[0], /only on Linux/);
+});
+
+test('stage 3 without /proc (Windows, macOS): the CPU load of the instances from system.adapter.*.cpu', () => {
+    const clock = { now: START };
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-agent-beh-'));
+    const watch = createBehaviourWatch({
+        dataDir: () => dir,
+        log: { debug: () => {} },
+        proc: { read: () => null, pids: () => [], sockets: () => [] },
+        now: () => clock.now,
+    });
+    assert.equal(watch.available, false);
+    watch.sample(); // nothing to read, no error
+    for (let i = 0; i <= 13; i++) {
+        clock.now = START + i * 5 * 60_000;
+        watch.sampleInstances({ 'io.loop.0': 97, 'io.calm.0': 3 });
+    }
+    const result = watch.findings(fmt);
+    assert.deepEqual(
+        result.findings.map(f => [f.severity, f.kind, f.adapter]),
+        [['medium', 'high load', 'io.loop.0']],
+    );
+    assert.match(result.findings[0].detail, /about 97 % of a CPU core for 65 min/);
+    assert.ok(
+        result.notChecked.some(n => /only on Linux \(\/proc\); the CPU load of the instances is watched/.test(n)),
+    );
+    assert.ok(!result.notChecked.some(n => /learning/.test(n)), 'no learning for the load');
+
+    // a stopped instance leaves the list: no longer at a high load
+    clock.now += 5 * 60_000;
+    watch.sampleInstances({ 'io.calm.0': 2 });
+    assert.equal(watch.findings(fmt).findings.length, 0);
+});

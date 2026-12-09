@@ -57,6 +57,7 @@ const {
 } = require('./lib/updates');
 const { createSecurityCheck } = require('./lib/security');
 const { notifyText, isAlert } = require('./lib/security-watch');
+const { createBehaviourWatch } = require('./lib/security-behaviour');
 const {
     copyBackupToRemote,
     settingsForConnectionTest,
@@ -425,7 +426,13 @@ class PiAgent extends utils.Adapter {
             osv: () => this.config.securityOsv !== false,
             fetchImpl: (url, init) => this.fetch(url, init),
             timeZone: () => this.timeZone,
+            behaviour: () => this.behaviour ?? null,
         });
+        /** Stage 3 of the security check: ports, connections and CPU, sampled every few minutes (startBehaviourWatch). */
+        this.behaviour = undefined;
+        this.behaviourTimer = undefined;
+        this.behaviourInterval = undefined;
+        this.behaviourSampleMs = 5 * 60_000;
         /** Users of the admin tab whose request runs now (requests resumed after a restart are in this.pending). */
         this.adminRunning = new Set();
         /** "<instance>/<chat id>" -> conversation id, persisted in telegram.chats. */
@@ -528,6 +535,7 @@ class PiAgent extends utils.Adapter {
             await this.reportSelfUpdate();
             await this.scheduleAutoBackup();
             this.scheduleSecurityCheck();
+            this.startBehaviourWatch();
             await this.setStateAsync('info.connection', { val: true, ack: true });
             this.markReady();
 
@@ -2344,6 +2352,69 @@ class PiAgent extends utils.Adapter {
         }
     }
 
+    /**
+     * The CPU load of the instances of this host as js-controller writes it (system.adapter.<instance>.cpu), for the
+     * security check where there is no /proc. A value older than 15 minutes (a stopped instance) is left out.
+     *
+     * @returns {Promise<Record<string, number>>} "io.<instance>" -> percent of one core
+     */
+    async instanceLoads() {
+        const view = await this.getObjectViewAsync('system', 'instance', {
+            startkey: 'system.adapter.',
+            endkey: 'system.adapter.香',
+        });
+        const here = (view?.rows || [])
+            .filter(r => (r.value?.common?.host || this.host) === this.host)
+            .map(r => r.id.slice('system.adapter.'.length));
+        const loads = new Map();
+        const states = await this.getForeignStatesAsync('system.adapter.*.cpu');
+        for (const instance of here) {
+            const state = states[`system.adapter.${instance}.cpu`];
+            if (state && Date.now() - state.ts < 15 * 60_000 && Number.isFinite(Number(state.val))) {
+                loads.set(`io.${instance}`, Number(state.val));
+            }
+        }
+        return Object.fromEntries(loads);
+    }
+
+    /**
+     * Sample the ports, connections and processes of the host every few minutes for the security check (setting
+     * `securityBehaviour`; without /proc only the CPU load of the instances). The first sample a minute after the
+     * start, the state is saved every hour.
+     */
+    startBehaviourWatch() {
+        if (this.config.securityBehaviour === false) {
+            return;
+        }
+        this.behaviour = createBehaviourWatch({
+            dataDir: () => utils.getAbsoluteInstanceDataDir(this),
+            log: this.log,
+        });
+        if (!this.behaviour.available) {
+            this.log.debug('Security check: no /proc, only the CPU load of the instances is watched');
+        }
+        let samples = 0;
+        const sample = async () => {
+            try {
+                if (this.behaviour.available) {
+                    this.behaviour.sample();
+                } else {
+                    this.behaviour.sampleInstances(await this.instanceLoads());
+                }
+                if (++samples % Math.max(1, Math.round(3_600_000 / this.behaviourSampleMs)) === 0) {
+                    this.behaviour.save();
+                }
+            } catch (e) {
+                this.log.debug(`Security check: sample failed: ${e.message}`);
+            }
+        };
+        this.behaviourTimer = this.setTimeout(() => {
+            void sample();
+            this.behaviourTimer = undefined;
+            this.behaviourInterval = this.setInterval(() => void sample(), this.behaviourSampleMs);
+        }, 60_000);
+    }
+
     /** Run one automatic backup; a failure is retried after one hour. */
     async runAutoBackup() {
         this.backupTimer = undefined;
@@ -3777,6 +3848,11 @@ class PiAgent extends utils.Adapter {
         this.clearTimeout(this.backupTimer);
         this.clearTimeout(this.securityTimer);
         this.clearTimeout(this.securityAfterInstall);
+        this.clearTimeout(this.behaviourTimer);
+        if (this.behaviourInterval) {
+            this.clearInterval(this.behaviourInterval);
+        }
+        this.behaviour?.save();
         this.watches.stop();
         this.jobs.stop();
         this.textConfirmations.stop();

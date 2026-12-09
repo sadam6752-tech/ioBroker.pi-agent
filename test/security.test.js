@@ -511,3 +511,26 @@ test('stage 2: the message of the automatic check', () => {
     // @ts-expect-error a part of a report
     assert.equal(notifyText({ ...later, findings: [] }, 'en'), '');
 });
+
+test('stage 3: the findings of the behaviour watch are part of the report; switched off is named', async () => {
+    const finding = {
+        severity: 'high',
+        kind: 'suspicious connection',
+        adapter: 'io.x.0',
+        package: '',
+        version: '',
+        id: 'mining port io.x.0 -> 1.2.3.4:3333',
+        detail: 'd',
+        fix: 'f',
+    };
+    const on = setup(
+        {},
+        {},
+        { behaviour: () => ({ findings: () => ({ findings: [finding], notChecked: ['learning'] }) }) },
+    );
+    const result = await on.check.run('quick');
+    assert.ok(result.findings.some(f => f.kind === 'suspicious connection'));
+    assert.ok(result.notChecked.includes('learning'));
+    const off = setup({}, {}, { behaviour: () => null });
+    assert.ok((await off.check.run('quick')).notChecked.some(n => /switched off in the settings/.test(n)));
+});

@@ -140,5 +140,7 @@
 	"The full check runs once a day and after an adapter was installed or updated. Only new findings are reported, notes are not; the first check reports the counts once. The hashes of the code files of all packages are kept, to find files changed without a new version.": "Повна перевірка запускається раз на день і після встановлення чи оновлення адаптера. Повідомляється лише про нові знахідки, без приміток; перша перевірка один раз повідомляє кількість. Хеші файлів коду всіх пакетів зберігаються, щоб знайти файли, змінені без нової версії.",
 	"Time of the daily check": "Час щоденної перевірки",
 	"Report to the notifications of ioBroker (bell in admin)": "Повідомляти в сповіщення ioBroker (дзвіночок в admin)",
-	"Report to the messenger chats": "Повідомляти в чати месенджерів"
+	"Report to the messenger chats": "Повідомляти в чати месенджерів",
+	"Watch ports, connections and CPU": "Стежити за портами, з'єднаннями й процесором",
+	"Linux only. Every 5 minutes pi-agent reads from /proc which ports are open, which addresses the processes of the ioBroker user talk to, and their CPU load; no command is run and nothing is sent. After a day of learning (a week for addresses) the security check reports new ports and processes, new addresses, ports of mining pools and a long high load.": "Лише Linux. Кожні 5 хвилин pi-agent читає з /proc, які порти відкриті, з якими адресами спілкуються процеси користувача ioBroker і як вони навантажують процесор; команди не запускаються, нічого не надсилається. Після доби навчання (тижня для адрес) перевірка безпеки повідомляє про нові порти й процеси, нові адреси, порти майнінг-пулів і довге високе навантаження."
 }

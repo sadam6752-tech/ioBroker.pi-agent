@@ -588,7 +588,19 @@ from it.
   check reports the counts once. The notifications can be sent on by the notification-manager adapter.
 - Scope `quick` uses no network (packages, origin, configuration and changed files); `full` (default) also asks
   OSV.dev and npm.
-- Not yet: open ports and outgoing connections, a review of one suspicious package by the model.
+- **Behaviour of the host** (Linux, tab **Security**, "Watch ports, connections and CPU", on by default): every 5
+  minutes pi-agent reads from `/proc` which ports are open and by which process, which public addresses the processes
+  of the ioBroker user talk to, and their CPU load. No command is run and nothing is sent; the state is kept in
+  `security-behaviour.json` in the data directory. It first learns what is usual (a day for ports and processes, a
+  week for addresses) and then reports for a week what came new: a port open on all interfaces (**medium**; only on
+  this host: note), a process of the ioBroker user not seen before (note), a network (IPv4 /24, IPv6 /48) a process
+  did not talk to before (note), a connection to a port that mining pools use (**high**, at once), and a process at
+  80 % of a CPU core or more for an hour (**medium** for an adapter, **high** for another process of the ioBroker
+  user). Connections shorter than the 5 minutes between two samples are not seen.
+  Without `/proc` (Windows, macOS) only the CPU load of the instances of this host is watched, from the states
+  `system.adapter.<instance>.cpu` that js-controller writes on every system; ports, connections and other processes
+  are listed as not checked there.
+- Not yet: a review of one suspicious package by the model.
 
 ## The recorded house (ioBroker.recorder)
 
@@ -725,6 +737,7 @@ the last copy.
 ### **WORK IN PROGRESS**
 
 - (sadam6752-tech) Security check, stage 2: a hash of every code file of every installed package is kept, and a file changed without a new version of its package is reported (high); what is new since the last check is marked `new` (adapters and versions, packages with an install script, javascript scripts with risky calls). With the new setting "Check every day and report new findings" (tab **Security**, on by default, 06:30) pi-agent checks by itself every day and 10 minutes after an adapter was installed or updated, and reports new findings to the notifications of ioBroker (bell in admin) and to the messenger chats
+- (sadam6752-tech) Security check, stage 3 (Linux): new open ports and processes, new networks of outgoing connections, connections to ports of mining pools, and a long high CPU load, from `/proc` every 5 minutes after a time of learning (new setting "Watch ports, connections and CPU", on by default); on Windows and macOS the long high CPU load of the instances from `system.adapter.<instance>.cpu`
 
 ### 0.15.0 (2026-12-09)
 
