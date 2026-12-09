@@ -103,6 +103,17 @@ export interface Policy {
         /** check with scope "quick" (no network) or "full" */
         run: (scope?: string) => Promise<SecurityReport>;
     };
+    /** stage 4 of the security check: a model without tools explains one package, file or script */
+    securityReview?: {
+        review: (request: {
+            package?: string;
+            version?: string;
+            files?: string[];
+            script?: string;
+            question?: string;
+            language?: string;
+        }) => Promise<Record<string, unknown>>;
+    };
     /**
      * The instances that describe themselves with a stamp of their help (lib/help-registry.js), read again when an
      * instance restarts; adapter_help updates it.

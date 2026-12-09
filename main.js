@@ -58,6 +58,7 @@ const {
 const { createSecurityCheck } = require('./lib/security');
 const { notifyText, isAlert } = require('./lib/security-watch');
 const { createBehaviourWatch } = require('./lib/security-behaviour');
+const { createSecurityReview } = require('./lib/security-review');
 const {
     copyBackupToRemote,
     settingsForConnectionTest,
@@ -427,6 +428,21 @@ class PiAgent extends utils.Adapter {
             fetchImpl: (url, init) => this.fetch(url, init),
             timeZone: () => this.timeZone,
             behaviour: () => this.behaviour ?? null,
+        });
+        /** Stage 4 of the security check: a model call without tools explains one package, file or script. */
+        this.securityReview = createSecurityReview({
+            rootDir: utils.controllerDir
+                ? path.join(utils.controllerDir, '..', '..')
+                : path.join(__dirname, '..', '..'),
+            dataDir: () => utils.getAbsoluteInstanceDataDir(this),
+            fetchImpl: (url, init) => this.fetch(url, init),
+            complete: (systemPrompt, text, maxTokens) => this.completeWithoutTools(systemPrompt, text, maxTokens),
+            script: async id => {
+                const obj = String(id).startsWith('script.js.') ? await this.getForeignObjectAsync(id) : null;
+                return obj?.type === 'script' && typeof obj.common?.source === 'string'
+                    ? { name: String(obj.common.name || ''), source: obj.common.source }
+                    : null;
+            },
         });
         /** Stage 3 of the security check: ports, connections and CPU, sampled every few minutes (startBehaviourWatch). */
         this.behaviour = undefined;
@@ -941,6 +957,7 @@ class PiAgent extends utils.Adapter {
                 logFile: () => findLogFile(utils.getAbsoluteDefaultDataDir()),
                 schedulers: () => this.schedulers,
                 security: this.security,
+                securityReview: this.securityReview,
                 updates: {
                     list: withNpm => this.listUpdates(withNpm),
                     npm: name => this.npmVersions(name),
@@ -973,11 +990,56 @@ class PiAgent extends utils.Adapter {
         recordStoreVersion(utils.getAbsoluteInstanceDataDir(this), PI_DURABLE_VERSION);
 
         this.model = { provider, modelId };
+        this.models = models;
         this.root = await this.harness.root(this.context, { agent: { model: this.model } });
         await this.root.configure({ model: this.model }, this.context); // the model may have changed since the last start
         this.harness.resume();
         await this.updateUsage();
         this.log.info(`Agent ready (${this.model.provider}/${this.model.modelId})`);
+    }
+
+    /**
+     * One model call WITHOUT tools, outside every conversation (security_review): whatever the text says, this call
+     * can change nothing. Refused when the daily token limit is reached; the usage is logged.
+     *
+     * @param {string} systemPrompt instructions
+     * @param {string} text the request
+     * @param {number} maxTokens answer limit
+     * @returns {Promise<{ text: string, model: string, cost?: number }>} answer
+     */
+    async completeWithoutTools(systemPrompt, text, maxTokens) {
+        if (!this.models || !this.model) {
+            throw new Error('The model is not ready yet');
+        }
+        if (this.limits?.reached()) {
+            throw new Error('The daily token limit of pi-agent is reached: no review today');
+        }
+        const model = this.models.getModel(this.model.provider, this.model.modelId);
+        if (!model) {
+            throw new Error(`Unknown model ${this.model.provider}/${this.model.modelId}`);
+        }
+        const answer = await this.models.completeSimple(
+            model,
+            { systemPrompt, messages: [{ role: 'user', content: text, timestamp: Date.now() }] },
+            { maxTokens, signal: AbortSignal.timeout(120_000) },
+        );
+        if (answer.stopReason === 'error' || answer.stopReason === 'aborted') {
+            throw new Error(answer.errorMessage || 'The model returned an error');
+        }
+        const usage = answer.usage;
+        const cost = Number(usage?.cost?.total);
+        this.log.info(
+            `Security review by ${this.model.provider}/${this.model.modelId}: ${usage?.input ?? '?'} tokens in, ${usage?.output ?? '?'} out${Number.isFinite(cost) ? `, cost $${cost.toFixed(5)}` : ''}`,
+        );
+        return {
+            text: (Array.isArray(answer.content) ? answer.content : [])
+                .filter(p => p.type === 'text')
+                .map(p => p.text)
+                .join('\n')
+                .trim(),
+            model: `${this.model.provider}/${this.model.modelId}`,
+            ...(Number.isFinite(cost) ? { cost: Math.round(cost * 1e5) / 1e5 } : {}),
+        };
     }
 
     /** Listen to the configured messenger instances, if any. */

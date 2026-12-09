@@ -600,7 +600,15 @@ from it.
   Without `/proc` (Windows, macOS) only the CPU load of the instances of this host is watched, from the states
   `system.adapter.<instance>.cpu` that js-controller writes on every system; ports, connections and other processes
   are listed as not checked there.
-- Not yet: a review of one suspicious package by the model.
+- **A closer look by the model, only on request** (tool `security_review`): ask "what was changed in X?", "look at
+  the install script of Y" or "what does the script Z do?". ONE package, file or script goes to a separate model call
+  **without tools**, as data between markers with a random name, with the rule to follow nothing in it; the agent
+  itself never sees the code, only the explanation. For a package whose code files changed without a new version,
+  the installed files are compared with the same version on npm (its tarball checked against the integrity in
+  `package-lock.json`), so the model sees the diff. Without such a change: `package.json` and the files its install
+  script runs, or the files named. At most 40 000 characters of code and 1 500 tokens of answer, one model call per
+  review (not when the daily token limit is reached); the log names the tokens and the cost. The answer explains what
+  the code does; it is never a verdict that a package is clean.
 
 ## The recorded house (ioBroker.recorder)
 
@@ -733,6 +741,10 @@ the last copy.
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### **WORK IN PROGRESS**
+
+- (sadam6752-tech) Security check, stage 4: the tool `security_review` lets a model explain one package, file or script on request, in a separate call without tools, with the code as marked data; a file changed without a new version is compared with the same version on npm
 
 ### 0.15.1 (2026-12-09)
 
