@@ -56,7 +56,14 @@ const {
     newAdapters,
 } = require('./lib/updates');
 const { createSecurityCheck } = require('./lib/security');
-const { notifyText, isAlert } = require('./lib/security-watch');
+const {
+    notifyText,
+    isAlert,
+    textLanguage,
+    hasTexts,
+    acceptFinding,
+    acceptedFindings,
+} = require('./lib/security-watch');
 const { createBehaviourWatch } = require('./lib/security-behaviour');
 const { createSecurityReview } = require('./lib/security-review');
 const {
@@ -958,6 +965,12 @@ class PiAgent extends utils.Adapter {
                 schedulers: () => this.schedulers,
                 security: this.security,
                 securityReview: this.securityReview,
+                securityAccept: {
+                    accept: (key, undo, note) =>
+                        acceptFinding(utils.getAbsoluteInstanceDataDir(this), key, { undo, note, now: Date.now() }),
+                    list: () =>
+                        acceptedFindings(utils.getAbsoluteInstanceDataDir(this), ts => formatLocal(ts, this.timeZone)),
+                },
                 updates: {
                     list: withNpm => this.listUpdates(withNpm),
                     npm: name => this.npmVersions(name),
@@ -2389,7 +2402,10 @@ class PiAgent extends utils.Adapter {
         this.log.info(
             `Security check (${reason}): ${counts || 'no findings'}, ${report.newFindings} new, ${report.notChecked.length} not checked`,
         );
-        const text = notifyText(report, await this.systemLanguage());
+        const systemLanguage = String(await this.systemLanguage())
+            .toLowerCase()
+            .split(/[-_]/)[0];
+        const text = notifyText(report, systemLanguage);
         if (!text || this.stopping) {
             return;
         }
@@ -2406,11 +2422,39 @@ class PiAgent extends utils.Adapter {
             );
             for (const key of chats) {
                 try {
-                    await this.sendToTarget(key, `🛡️ ${text}`, text, 'Security check');
+                    const language =
+                        this.config.securityChatLanguage === true ? await this.chatLanguage(key) : systemLanguage;
+                    const chatText = hasTexts(language) ? notifyText(report, language) : text;
+                    await this.sendToTarget(key, `🛡️ ${chatText}`, chatText, 'Security check');
                 } catch (e) {
                     this.log.warn(`Security check: message to ${key} failed: ${e.message}`);
                 }
             }
+        }
+    }
+
+    /**
+     * The language of a messenger chat for the messages of the security check: the one chosen with "ru", "de", … for
+     * voice messages, else the one of its last messages; "" when neither tells.
+     *
+     * @param {string} key key in telegram.chats, e.g. "telegram.0/12345"
+     * @returns {Promise<string>} language code or ""
+     */
+    async chatLanguage(key) {
+        const { instance, chatId } = parseChatKey(key, '');
+        const chosen = this.voiceLanguages?.get(instance, chatId);
+        if (chosen) {
+            return chosen;
+        }
+        try {
+            const recent = (await this.historyOfKey(key))
+                .filter(m => m.role === 'user' && typeof m.text === 'string')
+                .slice(-5)
+                .map(m => m.text)
+                .join('\n');
+            return textLanguage(recent);
+        } catch {
+            return '';
         }
     }
 

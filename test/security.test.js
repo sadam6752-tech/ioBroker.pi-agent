@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { createSecurityCheck, inventory, cvss3Score, vulnSeverity, fixedVersion } = require('../lib/security');
-const { notifyText, isAlert } = require('../lib/security-watch');
+const { notifyText, isAlert, acceptFinding, acceptedFindings, textLanguage } = require('../lib/security-watch');
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'pi-agent-sec-'));
 const NOW = Date.parse('2026-12-09T10:00:00Z');
@@ -396,6 +396,49 @@ test('stage 2: a code file changed without a new version is high, reported until
     fs.writeFileSync(file, 'module.exports = 1;');
     const restored = await again(first).run('quick');
     assert.equal(restored.findings.filter(f => f.kind === 'changed files').length, 0);
+});
+
+test('accepted findings: left out of findings, counts and messages until they change; malicious ones stay', async () => {
+    const first = setup();
+    const file = path.join(first.root, 'node_modules', 'iobroker.telegram', 'main.js');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, 'module.exports = 1;');
+    await first.check.run('full');
+    fs.writeFileSync(file, 'module.exports = 2;');
+    const second = await again(first).run('full');
+    const changed = second.findings.find(f => f.kind === 'changed files');
+    assert.ok(changed?.key, 'every finding has its key');
+    assert.throws(() => acceptFinding(first.data, 'origin|x|y|1|z', { now: NOW }), /no finding of the last check/);
+    const malicious = second.findings.find(f => f.kind === 'malicious package');
+    assert.ok(malicious);
+    assert.throws(() => acceptFinding(first.data, malicious.key, { now: NOW }), /cannot be accepted/);
+
+    const done = acceptFinding(first.data, changed.key, { now: NOW, note: 'my own patch' });
+    assert.deepEqual([done.kind, done.what, done.accepted], ['changed files', 'iobroker.telegram 1.0.0', true]);
+    const third = await again(first).run('full');
+    assert.equal(third.findings.filter(f => f.kind === 'changed files').length, 0, 'left out');
+    assert.equal(third.accepted, 1);
+    assert.equal(third.counts.high, second.counts.high - 1, 'not counted');
+    assert.deepEqual(
+        acceptedFindings(first.data, () => 'T').map(a => [a.what, a.acceptedAt, a.note]),
+        [['iobroker.telegram 1.0.0', 'T', 'my own patch']],
+        'still accepted after a check',
+    );
+    const quick = await again(first).run('quick');
+    assert.equal(quick.accepted, 1, 'also in a quick check');
+
+    acceptFinding(first.data, changed.key, { now: NOW, undo: true });
+    const fourth = await again(first).run('full');
+    assert.equal(fourth.findings.filter(f => f.kind === 'changed files').length, 1, 'reported again');
+    assert.equal(fourth.accepted, undefined);
+    assert.throws(() => acceptFinding(first.data, changed.key, { now: NOW, undo: true }), /is not accepted/);
+});
+
+test('the language of a chat from what the user wrote', () => {
+    assert.equal(textLanguage('проверь безопасность'), 'ru');
+    assert.equal(textLanguage('Ist mein System sicher? Bitte prüfen'), 'de');
+    assert.equal(textLanguage('please check the security of my system'), 'en');
+    assert.equal(textLanguage('ok 👍'), '');
 });
 
 test('stage 2: a new package version or integrity is a new baseline, not a change', async () => {

@@ -66,9 +66,13 @@ test('restart_instance: asked in the admin chat, the instance is restarted and r
     const { agent, db } = await startAgent({
         dataDir: tmp(),
         config: { dryRun: false, writeRules: [{ scope: 'telegram.0', write: false, confirm: false, restart: true }] },
-        seed: { objects: { [TELEGRAM]: { _id: TELEGRAM, type: 'instance', common: { enabled: true, mode: 'daemon' } } } },
+        seed: {
+            objects: { [TELEGRAM]: { _id: TELEGRAM, type: 'instance', common: { enabled: true, mode: 'daemon' } } },
+        },
         responses: [
-            f.fauxAssistantMessage(f.fauxToolCall('restart_instance', { instance: 'telegram.0' }), { stopReason: 'toolUse' }),
+            f.fauxAssistantMessage(f.fauxToolCall('restart_instance', { instance: 'telegram.0' }), {
+                stopReason: 'toolUse',
+            }),
             f.fauxAssistantMessage('Telegram runs again.'),
         ],
     });
@@ -99,13 +103,21 @@ test('restart_instance: not allowed, pi-agent itself, and from a sendTo caller (
     const { agent, db } = await startAgent({
         dataDir: tmp(),
         config: { dryRun: false, writeRules: [{ scope: 'telegram.0', restart: true }] },
-        seed: { objects: { [TELEGRAM]: { _id: TELEGRAM, type: 'instance', common: { enabled: true, mode: 'daemon' } } } },
+        seed: {
+            objects: { [TELEGRAM]: { _id: TELEGRAM, type: 'instance', common: { enabled: true, mode: 'daemon' } } },
+        },
         responses: [
-            f.fauxAssistantMessage(f.fauxToolCall('restart_instance', { instance: 'hm-rpc.0' }), { stopReason: 'toolUse' }),
+            f.fauxAssistantMessage(f.fauxToolCall('restart_instance', { instance: 'hm-rpc.0' }), {
+                stopReason: 'toolUse',
+            }),
             f.fauxAssistantMessage('not allowed'),
-            f.fauxAssistantMessage(f.fauxToolCall('restart_instance', { instance: 'pi-agent.0' }), { stopReason: 'toolUse' }),
+            f.fauxAssistantMessage(f.fauxToolCall('restart_instance', { instance: 'pi-agent.0' }), {
+                stopReason: 'toolUse',
+            }),
             f.fauxAssistantMessage('never'),
-            f.fauxAssistantMessage(f.fauxToolCall('restart_instance', { instance: 'telegram.0' }), { stopReason: 'toolUse' }),
+            f.fauxAssistantMessage(f.fauxToolCall('restart_instance', { instance: 'telegram.0' }), {
+                stopReason: 'toolUse',
+            }),
             f.fauxAssistantMessage('could not confirm'),
         ],
     });
@@ -125,7 +137,9 @@ test('restart_instance: not allowed, pi-agent itself, and from a sendTo caller (
         { from: 'system.adapter.assistant.0', user: undefined },
     );
     assert.equal(db.objects[TELEGRAM].common.enabled, true);
-    assert.ok(agent.logs.some(([, msg]) => msg.includes('restart_instance') && msg.includes('confirmation: unavailable')));
+    assert.ok(
+        agent.logs.some(([, msg]) => msg.includes('restart_instance') && msg.includes('confirmation: unavailable')),
+    );
     await stopAgent(agent);
 });
 
@@ -214,4 +228,46 @@ test('memory: part of a backup and back after the restore', async () => {
         ['Coffee at 7'],
     );
     await stopAgent(second.agent);
+});
+
+test('security_accept: asked in the admin chat, the finding is accepted only after "yes"', async () => {
+    const { writeState, acceptedFindings } = require('../lib/security-watch');
+    const f = await faux();
+    const dataDir = tmp();
+    const key = 'origin|installed-from-elsewhere|iobroker.mine|1.0.0|mine';
+    const { agent } = await startAgent({
+        dataDir,
+        config: { dryRun: false },
+        responses: [
+            f.fauxAssistantMessage(f.fauxToolCall('security_accept', { key, note: 'my own adapter' }), {
+                stopReason: 'toolUse',
+            }),
+            f.fauxAssistantMessage('Accepted.'),
+        ],
+    });
+    const instanceDir = dataDir;
+    writeState(instanceDir, {
+        v: 1,
+        at: 0,
+        packages: {},
+        adapters: {},
+        installScripts: [],
+        scripts: {},
+        seen: { [key]: 'origin' },
+        accepted: {},
+    });
+    await call(agent, 'chatSend', { text: 'iobroker.mine is my own adapter, stop warning' });
+    let question;
+    await waitFor(async () => (question = (await call(agent, 'chatHistory')).question), 'the question');
+    assert.equal(question.action, 'securityAccept');
+    assert.equal(question.id, 'origin: iobroker.mine 1.0.0');
+    assert.deepEqual(acceptedFindings(instanceDir, String), [], 'nothing before the answer');
+    await call(agent, 'chatConfirm', { nonce: question.nonce, answer: 'yes' });
+    await settled(agent);
+    assert.deepEqual(
+        acceptedFindings(instanceDir, () => 'T').map(a => [a.what, a.note]),
+        [['iobroker.mine 1.0.0', 'my own adapter']],
+    );
+    assert.match(await lastToolResult(agent, 'security_accept'), /"accepted":true/);
+    await stopAgent(agent);
 });

@@ -103,6 +103,15 @@ export interface Policy {
         /** check with scope "quick" (no network) or "full" */
         run: (scope?: string) => Promise<SecurityReport>;
     };
+    /** accepted findings of the security check */
+    securityAccept?: {
+        accept: (
+            key: string,
+            undo: boolean,
+            note: string,
+        ) => { key: string; kind: string; what: string; accepted: boolean };
+        list: () => Array<{ key: string; kind: string; what: string; acceptedAt: string; note?: string }>;
+    };
     /** stage 4 of the security check: a model without tools explains one package, file or script */
     securityReview?: {
         review: (request: {
@@ -237,6 +246,8 @@ export interface SecurityFinding {
     fix: string;
     /** not found in the last check */
     new?: boolean;
+    /** key of the finding, to accept it (security_accept) */
+    key?: string;
 }
 
 /** The answer of the security check (lib/security.js). */
@@ -263,6 +274,8 @@ export interface SecurityReport {
     findings: SecurityFinding[];
     /** findings left out */
     more?: number;
+    /** findings the administrator accepted: left out of the findings and the counts */
+    accepted?: number;
     /** what could not be checked */
     notChecked: string[];
     /** what the check cannot do */
@@ -295,6 +308,20 @@ export interface WatchState {
     scripts: Record<string, string>;
     /** key of a finding -> its kind */
     seen: Record<string, string>;
+    /** key of a finding -> when and why the administrator accepted it */
+    accepted: Record<string, AcceptedFinding>;
+}
+
+/** A finding the administrator accepted: no warning for it until it changes (a new version is a new finding). */
+export interface AcceptedFinding {
+    /** when (ms) */
+    at: number;
+    /** kind of the finding */
+    kind: string;
+    /** package and version, or the adapter */
+    what: string;
+    /** why, in the words of the user */
+    note?: string;
 }
 
 /** A vulnerability record of OSV.dev, as far as the security check reads it. */

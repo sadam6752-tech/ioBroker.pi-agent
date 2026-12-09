@@ -57,6 +57,7 @@ declare global {
             securityTime: string;
             securityNotifyAdmin: boolean;
             securityNotifyMessenger: boolean;
+            securityChatLanguage: boolean;
             /** Ports, connections and CPU for the security check since 0.16.0 (tab "Security"). */
             securityBehaviour: boolean;
             /** Confirmations by text in the conversations of sendTo callers since 0.7.2 (tab "Write permissions"). */

@@ -666,6 +666,19 @@
                     "lg": 12,
                     "xl": 12
                 },
+                "securityChatLanguage": {
+                    "type": "checkbox",
+                    "label": "Messages in the language of the chat",
+                    "help": "Off: the messages of the check are in the language of the system. On: in the language of each chat, the one chosen with \"ru\", \"de\", … for voice messages, else the language of its last messages (English, German or Russian; others get the language of the system).",
+                    "default": false,
+                    "newLine": true,
+                    "hidden": "!data.securityDaily || !data.securityNotifyMessenger",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
                 "securityBehaviour": {
                     "type": "checkbox",
                     "label": "Watch ports, connections and CPU",

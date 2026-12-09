@@ -585,7 +585,10 @@ from it.
   06:30 in the time zone of the house): pi-agent runs the full check by itself, and once more 10 minutes after an
   adapter was installed or updated. It reports only the new findings, not the notes, to the notifications of ioBroker
   (the bell in admin; critical and high as an alert) and to the messenger chats, each as chosen there. The first
-  check reports the counts once. The notifications can be sent on by the notification-manager adapter.
+  check reports the counts once. The notifications can be sent on by the notification-manager adapter. The
+  messages are in the language of the system; with "Messages in the language of the chat" each chat gets them in its
+  own language: the one chosen with `ru`, `de`, … for voice messages, else the one of its last messages (English,
+  German or Russian; other languages get the one of the system).
 - Scope `quick` uses no network (packages, origin, configuration and changed files); `full` (default) also asks
   OSV.dev and npm.
 - **Behaviour of the host** (Linux, tab **Security**, "Watch ports, connections and CPU", on by default): every 5
@@ -609,6 +612,10 @@ from it.
   script runs, or the files named. At most 40 000 characters of code and 1 500 tokens of answer, one model call per
   review (not when the daily token limit is reached); the log names the tokens and the cost. The answer explains what
   the code does; it is never a verdict that a package is clean.
+- **Accepted findings** (tool `security_accept`): say "that is my own adapter from GitHub, it is fine" and the agent
+  offers to accept the finding; you confirm it in the chat. An accepted finding is left out of the findings, the counts
+  and the messages (the answer names how many are accepted) until it changes: a new version of the package is a new
+  finding. A malicious package cannot be accepted. Ask for the list of accepted findings, or to take one back.
 
 ## The recorded house (ioBroker.recorder)
 
@@ -745,6 +752,7 @@ the last copy.
 ### **WORK IN PROGRESS**
 
 - (sadam6752-tech) Security check, stage 4: the tool `security_review` lets a model explain one package, file or script on request, in a separate call without tools, with the code as marked data; a file changed without a new version is compared with the same version on npm
+- (sadam6752-tech) Security check: findings can be accepted (tool `security_accept`, confirmed in the chat), the messages can be in the language of each chat (setting "Messages in the language of the chat"), the answer names the time of the last check
 
 ### 0.15.1 (2026-12-09)
 

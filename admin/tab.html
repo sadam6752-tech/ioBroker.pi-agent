@@ -360,6 +360,7 @@
                 yes: ['Yes', 'Ja', 'Да', 'Sim', 'Ja', 'Oui', 'Sì', 'Sí', 'Tak', 'Так', '是'],
                 no: ['No', 'Nein', 'Нет', 'Não', 'Nee', 'Non', 'No', 'No', 'Nie', 'Ні', '否'],
                 question: ['Set %id to %val?', '%id auf %val setzen?', 'Установить %id в %val?', 'Definir %id como %val?', '%id op %val zetten?', 'Mettre %id à %val ?', 'Impostare %id a %val?', '¿Poner %id a %val?', 'Ustawić %id na %val?', 'Встановити %id у %val?', '将 %id 设置为 %val？'],
+                questionSecurityAccept: ['Accept the security finding %id, without further warnings for it?', 'Den Sicherheitsfund %id akzeptieren, ohne weitere Warnungen dazu?', 'Принять находку проверки безопасности %id и больше о ней не предупреждать?', 'Aceitar a descoberta de segurança %id, sem mais avisos sobre ela?', 'De beveiligingsbevinding %id accepteren, zonder verdere waarschuwingen?', 'Accepter la découverte de sécurité %id, sans autre avertissement ?', 'Accettare il risultato di sicurezza %id, senza altri avvisi?', '¿Aceptar el hallazgo de seguridad %id, sin más avisos sobre él?', 'Zaakceptować znalezisko bezpieczeństwa %id, bez dalszych ostrzeżeń?', 'Прийняти знахідку перевірки безпеки %id і більше про неї не попереджати?', '接受安全检查发现 %id，不再对此发出警告？'],
                 questionRestart: ['Restart instance %id?', 'Instanz %id neu starten?', 'Перезапустить инстанс %id?', 'Reiniciar a instância %id?', 'Instantie %id herstarten?', "Redémarrer l'instance %id ?", "Riavviare l'istanza %id?", '¿Reiniciar la instancia %id?', 'Zrestartować instancję %id?', 'Перезапустити інстанс %id?', '重启实例 %id？'],
                 questionUpdate: ['Update the adapter %id: %val?', 'Adapter %id aktualisieren: %val?', 'Обновить адаптер %id: %val?', 'Atualizar o adaptador %id: %val?', 'Adapter %id bijwerken: %val?', "Mettre à jour l'adaptateur %id : %val ?", "Aggiornare l'adattatore %id: %val?", '¿Actualizar el adaptador %id: %val?', 'Zaktualizować adapter %id: %val?', 'Оновити адаптер %id: %val?', '更新适配器 %id：%val？'],
                 questionSendTo: ['Send the command %val to %id?', 'Den Befehl %val an %id senden?', 'Отправить команду %val в %id?', 'Enviar o comando %val para %id?', 'De opdracht %val naar %id sturen?', 'Envoyer la commande %val à %id ?', 'Inviare il comando %val a %id?', '¿Enviar el comando %val a %id?', 'Wysłać polecenie %val do %id?', 'Надіслати команду %val до %id?', '向 %id 发送命令 %val？'],
@@ -620,7 +621,7 @@
                             text += `<pre>${escapeHtml(v.diff)}</pre>`;
                         }
                     } else {
-                        text = t(q.action === 'restart' ? 'questionRestart' : q.action === 'sendTo' ? 'questionSendTo' : q.action === 'update' ? 'questionUpdate' : 'question')
+                        text = t(q.action === 'securityAccept' ? 'questionSecurityAccept' : q.action === 'restart' ? 'questionRestart' : q.action === 'sendTo' ? 'questionSendTo' : q.action === 'update' ? 'questionUpdate' : 'question')
                             .replace('%id', `<code>${escapeHtml(q.id)}</code>`)
                             .replace('%val', `<code>${escapeHtml(q.action === 'sendTo' || q.action === 'update' ? String(q.val) : JSON.stringify(q.val))}</code>`);
                     }
