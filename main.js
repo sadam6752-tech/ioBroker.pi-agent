@@ -963,14 +963,22 @@ class PiAgent extends utils.Adapter {
                 },
                 logFile: () => findLogFile(utils.getAbsoluteDefaultDataDir()),
                 schedulers: () => this.schedulers,
-                security: this.security,
-                securityReview: this.securityReview,
-                securityAccept: {
-                    accept: (key, undo, note) =>
-                        acceptFinding(utils.getAbsoluteInstanceDataDir(this), key, { undo, note, now: Date.now() }),
-                    list: () =>
-                        acceptedFindings(utils.getAbsoluteInstanceDataDir(this), ts => formatLocal(ts, this.timeZone)),
-                },
+                security: this.securityOn() ? this.security : undefined,
+                securityReview: this.securityOn() ? this.securityReview : undefined,
+                securityAccept: this.securityOn()
+                    ? {
+                          accept: (key, undo, note) =>
+                              acceptFinding(utils.getAbsoluteInstanceDataDir(this), key, {
+                                  undo,
+                                  note,
+                                  now: Date.now(),
+                              }),
+                          list: () =>
+                              acceptedFindings(utils.getAbsoluteInstanceDataDir(this), ts =>
+                                  formatLocal(ts, this.timeZone),
+                              ),
+                      }
+                    : undefined,
                 updates: {
                     list: withNpm => this.listUpdates(withNpm),
                     npm: name => this.npmVersions(name),
@@ -2357,11 +2365,19 @@ class PiAgent extends utils.Adapter {
         this.backupTimer = this.setTimeout(() => void this.runAutoBackup(), delay);
     }
 
+    /**
+     * Whether the security check is on at all (`securityEnabled`, on by default). Off: no tools, no daily check, no
+     * watch of ports, connections and CPU.
+     */
+    securityOn() {
+        return this.config.securityEnabled !== false;
+    }
+
     /** Plan the next daily security check at `securityTime` in the time zone of the house; off without `securityDaily`. */
     scheduleSecurityCheck() {
         this.clearTimeout(this.securityTimer);
         this.securityTimer = undefined;
-        if (this.config.securityDaily === false || this.stopping) {
+        if (!this.securityOn() || this.config.securityDaily === false || this.stopping) {
             return;
         }
         const time = /^\d{1,2}:\d{2}$/.test(String(this.config.securityTime || '').trim())
@@ -2489,7 +2505,7 @@ class PiAgent extends utils.Adapter {
      * start, the state is saved every hour.
      */
     startBehaviourWatch() {
-        if (this.config.securityBehaviour === false) {
+        if (!this.securityOn() || this.config.securityBehaviour === false) {
             return;
         }
         this.behaviour = createBehaviourWatch({

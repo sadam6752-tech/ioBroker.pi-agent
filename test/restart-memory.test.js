@@ -271,3 +271,21 @@ test('security_accept: asked in the admin chat, the finding is accepted only aft
     assert.match(await lastToolResult(agent, 'security_accept'), /"accepted":true/);
     await stopAgent(agent);
 });
+
+test('security check switched off: no security tools, no daily check, no watch', async () => {
+    const f = await faux();
+    const { agent } = await startAgent({
+        dataDir: tmp(),
+        config: { securityEnabled: false },
+        responses: [
+            f.fauxAssistantMessage(f.fauxToolCall('security_check', {}), { stopReason: 'toolUse' }),
+            f.fauxAssistantMessage('No.'),
+        ],
+    });
+    assert.equal(agent.securityTimer, undefined, 'no daily check planned');
+    assert.equal(agent.behaviour, undefined, 'no watch of ports, connections and CPU');
+    await call(agent, 'chatSend', { text: 'check the security' });
+    await settled(agent);
+    assert.match(await lastToolResult(agent, 'security_check'), /Tool security_check is not available/);
+    await stopAgent(agent);
+});

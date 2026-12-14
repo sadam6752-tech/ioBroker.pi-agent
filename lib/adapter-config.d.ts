@@ -51,6 +51,7 @@ declare global {
             timeZone: string;
             /** Updates of adapters by the agent since 0.7.0 (tab "Write permissions"). */
             allowUpdates: boolean;
+            securityEnabled: boolean;
             securityOsv: boolean;
             /** Daily security check since 0.16.0 (tab "Security"). */
             securityDaily: boolean;

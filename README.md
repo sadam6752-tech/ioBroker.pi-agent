@@ -554,6 +554,10 @@ findings, the worst first, each with what to do. It only reads and only warns: i
 clean, and it warns, it does not protect: a malicious adapter runs with the same rights as pi-agent and could hide
 from it.
 
+**Switched off completely** with "Security check on" (tab **Security**, on by default): the agent then has no
+security tools (`security_check`, `security_review`, `security_accept`), and there is no daily check and no watch of
+ports, connections and CPU. Nothing is sent to OSV.dev.
+
 - **Packages:** all installed packages and versions from `package-lock.json` in the ioBroker root of the host, with the
   adapters that pull each one in (no network).
 - **Known malicious and vulnerable versions** (scope `full`): the list is compared with
@@ -748,6 +752,11 @@ the last copy.
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### **WORK IN PROGRESS**
+
+- (sadam6752-tech) Security check: the new setting "Security check on" (tab **Security**, on by default) switches it off completely: no security tools for the agent, no daily check, no watch of ports, connections and CPU
+- (sadam6752-tech) The deletion of old conversations and of old pictures in the store also works with schema 3 of the store (Pi Durable 1.8)
 
 ### 0.15.2 (2026-12-09)
 

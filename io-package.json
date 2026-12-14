@@ -314,6 +314,7 @@
 		"credentialId": "",
 		"writeRules": [],
 		"allowUpdates": false,
+		"securityEnabled": true,
 		"securityOsv": true,
 		"securityDaily": true,
 		"securityTime": "06:30",
