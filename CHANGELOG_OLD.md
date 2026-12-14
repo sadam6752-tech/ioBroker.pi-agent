@@ -1,5 +1,9 @@
 # Older Changelog
 
+### 0.14.0 (2026-12-08)
+
+- (sadam6752-tech) Commands of the shared command catalog of ioBroker (`standard: 'media.play'` in the help answer of an adapter) are shown to the model with their mark, `play [media.play]`, with the rule that the same mark means the same command on every adapter; `list_instances` names the marks of each instance and filters by mark or family (`standard`)
+
 ### 0.13.1 (2026-12-03)
 
 - (sadam6752-tech) Telegram: a pressed inline button of another adapter or script (e.g. the poster buttons of movieswipe) is no longer answered as a chat message; the telegram adapter writes the button data to `communicate.request` like a message

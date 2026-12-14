@@ -753,7 +753,7 @@ the last copy.
     ### **WORK IN PROGRESS**
 -->
 
-### **WORK IN PROGRESS**
+### 0.15.3 (2026-12-14)
 
 - (sadam6752-tech) Security check: the new setting "Security check on" (tab **Security**, on by default) switches it off completely: no security tools for the agent, no daily check, no watch of ports, connections and CPU
 - (sadam6752-tech) The deletion of old conversations and of old pictures in the store also works with schema 3 of the store (Pi Durable 1.8)
@@ -777,10 +777,6 @@ the last copy.
 
 - (sadam6752-tech) With a context limit (Tokens per request) a conversation is summarised after the answer, in the background, instead of before the request: a voice request that crossed the limit no longer waits 8-10 s for the summary. Before the answer only when the context would not fit the window of the model; a request during a running summary is answered with the old history. The debug log tells how long a summary took
 - (sadam6752-tech) `remind_me` has an optional `notify` (`here`, `voice`, `messenger`, `admin`, the same words as `create_job`): a reminder asked on a voice satellite can be sent to the messenger chat ("send me in Telegram in one minute") instead of becoming a timer on the satellite, and one asked in a messenger chat can be spoken by the voice assistant. The target is kept with the reminder (survives restarts) and shown by `list_scheduled`; without a configured messenger the model gets a clear error
-
-### 0.14.0 (2026-12-08)
-
-- (sadam6752-tech) Commands of the shared command catalog of ioBroker (`standard: 'media.play'` in the help answer of an adapter) are shown to the model with their mark, `play [media.play]`, with the rule that the same mark means the same command on every adapter; `list_instances` names the marks of each instance and filters by mark or family (`standard`)
 
 Older changes are listed in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 
