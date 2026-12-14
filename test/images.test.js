@@ -234,9 +234,9 @@ test('the store keeps only the newest pictures; an unknown schema is not touched
     assert.deepEqual(trimStoredPictures(dir, { keep: 2 }), { removed: 0 }, 'nothing more to do');
 
     const other = new DatabaseSync(path.join(dir, 'session.sqlite'));
-    other.exec('UPDATE durable_schema SET version = 3');
+    other.exec('UPDATE durable_schema SET version = 99');
     other.close();
-    assert.match(String(trimStoredPictures(dir, { keep: 0 }).skipped), /schema version 3/);
+    assert.match(String(trimStoredPictures(dir, { keep: 0 }).skipped), /schema version 99/);
     assert.deepEqual(read()[1 + 1][1], picture(3), 'unchanged');
 });
 
