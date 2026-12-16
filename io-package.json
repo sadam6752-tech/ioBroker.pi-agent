@@ -1,8 +1,21 @@
 {
 	"common": {
 		"name": "pi-agent",
-		"version": "0.15.3",
+		"version": "0.15.4",
 		"news": {
+			"0.15.4": {
+				"en": "Security check: findings on the page \"Health\" of admin (area Security). The pi libraries are updated to 1.8.0: the store of the conversations gets schema 3, which 0.15.3 and older cannot use; at the first start the conversations are saved as pi-agent-preupgrade-….sqlite.gz, to go back install 0.15.3 and restore this copy",
+				"de": "Sicherheitsprüfung: Funde auf der Seite \"Health\" von Admin (Bereich Sicherheit). Die pi-Bibliotheken sind auf 1.8.0 aktualisiert: der Speicher der Unterhaltungen bekommt Schema 3, das 0.15.3 und älter nicht nutzen können; beim ersten Start werden die Unterhaltungen als pi-agent-preupgrade-….sqlite.gz gesichert, zurück geht es mit 0.15.3 und dem Wiederherstellen dieser Kopie",
+				"ru": "Проверка безопасности: находки на странице «Health» админа (область Security). Библиотеки pi обновлены до 1.8.0: хранилище бесед получает схему 3, которую 0.15.3 и старше использовать не могут; при первом запуске беседы сохраняются как pi-agent-preupgrade-….sqlite.gz, для возврата установите 0.15.3 и восстановите эту копию",
+				"pt": "Verificação de segurança: descobertas na página \"Health\" do admin (área Segurança). As bibliotecas pi foram atualizadas para 1.8.0: o armazenamento das conversas recebe o esquema 3, que a 0.15.3 e anteriores não conseguem usar; no primeiro arranque as conversas são guardadas como pi-agent-preupgrade-….sqlite.gz, para voltar instale a 0.15.3 e restaure esta cópia",
+				"nl": "Beveiligingscontrole: bevindingen op de pagina \"Health\" van admin (gebied Beveiliging). De pi-bibliotheken zijn bijgewerkt naar 1.8.0: de opslag van de gesprekken krijgt schema 3, dat 0.15.3 en ouder niet kunnen gebruiken; bij de eerste start worden de gesprekken bewaard als pi-agent-preupgrade-….sqlite.gz, om terug te gaan installeer 0.15.3 en zet deze kopie terug",
+				"fr": "Vérification de sécurité : constats sur la page « Health » d'admin (domaine Sécurité). Les bibliothèques pi passent en 1.8.0 : le stockage des discussions passe au schéma 3, que la 0.15.3 et les versions antérieures ne peuvent pas utiliser ; au premier démarrage les discussions sont sauvegardées sous pi-agent-preupgrade-….sqlite.gz, pour revenir installez la 0.15.3 et restaurez cette copie",
+				"it": "Controllo di sicurezza: risultati nella pagina \"Health\" di admin (area Sicurezza). Le librerie pi sono aggiornate a 1.8.0: l’archivio delle conversazioni passa allo schema 3, che la 0.15.3 e precedenti non possono usare; al primo avvio le conversazioni vengono salvate come pi-agent-preupgrade-….sqlite.gz, per tornare indietro installare la 0.15.3 e ripristinare questa copia",
+				"es": "Comprobación de seguridad: hallazgos en la página \"Health\" de admin (área Seguridad). Las bibliotecas pi se actualizan a 1.8.0: el almacén de las conversaciones pasa al esquema 3, que la 0.15.3 y anteriores no pueden usar; en el primer arranque las conversaciones se guardan como pi-agent-preupgrade-….sqlite.gz, para volver instale la 0.15.3 y restaure esta copia",
+				"pl": "Sprawdzenie bezpieczeństwa: ustalenia na stronie „Health” admina (obszar Bezpieczeństwo). Biblioteki pi zaktualizowano do 1.8.0: magazyn rozmów dostaje schemat 3, którego 0.15.3 i starsze nie mogą używać; przy pierwszym uruchomieniu rozmowy są zapisywane jako pi-agent-preupgrade-….sqlite.gz, aby wrócić, zainstaluj 0.15.3 i przywróć tę kopię",
+				"uk": "Перевірка безпеки: знахідки на сторінці «Health» адміна (область Безпека). Бібліотеки pi оновлено до 1.8.0: сховище розмов отримує схему 3, яку 0.15.3 і старіші використовувати не можуть; під час першого запуску розмови зберігаються як pi-agent-preupgrade-….sqlite.gz, щоб повернутися, встановіть 0.15.3 і відновіть цю копію",
+				"zh-cn": "安全检查：发现显示在 admin 的“Health”页面（安全区域）。pi 库更新到 1.8.0：对话存储升级为架构 3，0.15.3 及更早版本无法使用；首次启动时对话会保存为 pi-agent-preupgrade-….sqlite.gz，要回退请安装 0.15.3 并恢复此备份"
+			},
 			"0.15.3": {
 				"en": "Security check: one setting switches it off completely (no security tools, no daily check, no watch of ports, connections and CPU); the deletion of old conversations and pictures in the store also works with Pi Durable 1.8",
 				"de": "Sicherheitsprüfung: eine Einstellung schaltet sie ganz ab (keine Sicherheitswerkzeuge, keine tägliche Prüfung, keine Überwachung von Ports, Verbindungen und CPU); das Löschen alter Unterhaltungen und Bilder im Speicher funktioniert auch mit Pi Durable 1.8",
@@ -80,19 +93,6 @@
 				"pl": "Polecenia wspólnego katalogu poleceń ioBroker (znaczniki standard, np. media.play w pomocy adaptera) są pokazywane modelowi z ich znacznikiem: ten sam znacznik oznacza to samo polecenie w każdym adapterze; list_instances podaje znaczniki i filtruje według nich",
 				"uk": "Команди спільного каталогу команд ioBroker (мітки standard на кшталт media.play у help адаптера) показуються моделі зі своєю міткою: однакова мітка означає однакову команду на будь-якому адаптері; list_instances показує мітки й фільтрує за ними",
 				"zh-cn": "ioBroker 共享命令目录中的命令（适配器帮助中的 standard 标记，例如 media.play）会连同其标记展示给模型：相同标记在任何适配器上都表示相同的命令；list_instances 会列出这些标记并可按其筛选"
-			},
-			"0.13.1": {
-				"en": "Telegram: a pressed inline button of another adapter or script (e.g. the poster buttons of movieswipe) is no longer answered as a chat message",
-				"de": "Telegram: Ein gedrückter Inline-Button eines anderen Adapters oder Skripts (z. B. die Poster-Buttons von movieswipe) wird nicht mehr als Chatnachricht beantwortet",
-				"ru": "Telegram: нажатие inline-кнопки другого адаптера или скрипта (например, кнопки под постерами movieswipe) больше не обрабатывается как сообщение в чате",
-				"pt": "Telegram: um botão inline pressionado de outro adaptador ou script (por exemplo, os botões dos pôsteres do movieswipe) já não é respondido como mensagem de chat",
-				"nl": "Telegram: een ingedrukte inline-knop van een andere adapter of een ander script (bijv. de posterknoppen van movieswipe) wordt niet meer als chatbericht beantwoord",
-				"fr": "Telegram : un bouton inline pressé d'un autre adaptateur ou script (p. ex. les boutons des affiches de movieswipe) n'est plus traité comme un message de chat",
-				"it": "Telegram: un pulsante inline premuto di un altro adattatore o script (ad es. i pulsanti delle locandine di movieswipe) non riceve più risposta come messaggio di chat",
-				"es": "Telegram: un botón inline pulsado de otro adaptador o script (p. ej., los botones de los pósteres de movieswipe) ya no se responde como mensaje de chat",
-				"pl": "Telegram: naciśnięty przycisk inline innego adaptera lub skryptu (np. przyciski plakatów movieswipe) nie jest już traktowany jako wiadomość czatu",
-				"uk": "Telegram: натискання inline-кнопки іншого адаптера чи скрипта (наприклад, кнопки під постерами movieswipe) більше не обробляється як повідомлення в чаті",
-				"zh-cn": "Telegram：其他适配器或脚本的内联按钮（例如 movieswipe 海报按钮）被按下后，不再被当作聊天消息回复"
 			}
 		},
 		"titleLang": {
