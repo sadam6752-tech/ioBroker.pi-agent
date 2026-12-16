@@ -558,6 +558,12 @@ from it.
 security tools (`security_check`, `security_review`, `security_accept`), and there is no daily check and no watch of
 ports, connections and CPU. Nothing is sent to OSV.dev.
 
+**Page "Health" of admin** (admin with system health, `getHealth`): the findings of the last full check, the daily
+one or one asked in the chat, are also shown there in the area "Security" and count in its score: critical as an
+error, high and medium as a warning, low as info; notes are not. Admin checks servers without login or HTTPS and
+Node.js itself, so pi-agent leaves these out there. Accepted findings are left out, nothing is sent when the check is
+off, and admin gets the answer at once, without a new check.
+
 - **Packages:** all installed packages and versions from `package-lock.json` in the ioBroker root of the host, with the
   adapters that pull each one in (no network).
 - **Known malicious and vulnerable versions** (scope `full`): the list is compared with
@@ -752,6 +758,10 @@ the last copy.
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### **WORK IN PROGRESS**
+
+- (sadam6752-tech) Security check: the findings of the last full check are shown on the page "Health" of admin (message `getHealth`, area "Security"), without the settings admin checks itself and without notes and accepted findings
 
 ### 0.15.3 (2026-12-14)
 

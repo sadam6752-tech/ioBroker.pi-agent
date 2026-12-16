@@ -63,7 +63,9 @@ const {
     hasTexts,
     acceptFinding,
     acceptedFindings,
+    readState,
 } = require('./lib/security-watch');
+const { saveReport, readReport, healthFindings } = require('./lib/security-health');
 const { createBehaviourWatch } = require('./lib/security-behaviour');
 const { createSecurityReview } = require('./lib/security-review');
 const {
@@ -436,6 +438,19 @@ class PiAgent extends utils.Adapter {
             timeZone: () => this.timeZone,
             behaviour: () => this.behaviour ?? null,
         });
+        // every full check, by the day or by the agent, is kept for the page "Health" of admin (getHealth)
+        const runSecurity = this.security.run.bind(this.security);
+        this.security.run = async (scope, ...rest) => {
+            const report = await runSecurity(scope, ...rest);
+            if ((scope ?? 'full') === 'full') {
+                try {
+                    saveReport(utils.getAbsoluteInstanceDataDir(this), report);
+                } catch (e) {
+                    this.log.debug(`Security check: report for the health page not kept: ${e.message}`);
+                }
+            }
+            return report;
+        };
         /** Stage 4 of the security check: a model call without tools explains one package, file or script. */
         this.securityReview = createSecurityReview({
             rootDir: utils.controllerDir
@@ -2373,6 +2388,25 @@ class PiAgent extends utils.Adapter {
         return this.config.securityEnabled !== false;
     }
 
+    /**
+     * The findings of the last full security check for the page "Health" of admin; none when the check is off.
+     *
+     * @returns {Array<object>} findings in the form of admin (AdapterHealthFinding)
+     */
+    healthAnswer() {
+        if (!this.securityOn()) {
+            return [];
+        }
+        try {
+            const dir = utils.getAbsoluteInstanceDataDir(this);
+            const accepted = new Set(Object.keys(Object(readState(dir)?.accepted)));
+            return healthFindings(readReport(dir), accepted);
+        } catch (e) {
+            this.log.debug(`Security check: no findings for the health page: ${e.message}`);
+            return [];
+        }
+    }
+
     /** Plan the next daily security check at `securityTime` in the time zone of the house; off without `securityDaily`. */
     scheduleSecurityCheck() {
         this.clearTimeout(this.securityTimer);
@@ -3721,6 +3755,13 @@ class PiAgent extends utils.Adapter {
         }
         // output and end of a command on the host (an update of an adapter)
         if (this.hostCommands.onMessage(obj)) {
+            return;
+        }
+        if (obj?.command === 'getHealth') {
+            // page "Health" of admin: the findings of the last full security check, at once (admin waits 10 s)
+            if (obj.callback) {
+                this.sendTo(obj.from, obj.command, this.healthAnswer(), obj.callback);
+            }
             return;
         }
         if (obj?.command === 'listModels') {
