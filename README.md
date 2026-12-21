@@ -147,6 +147,12 @@ values.
 The conversations are kept per sending instance (`pi-agent.0.telegram.chats` lists them as
 `sendTo:<instance>/<conversation>`). Changed instructions apply from the next request of the conversation on.
 
+A question that needs no history, like a summary that a caller asks again and again, is sent with `once: true`: its
+conversation starts anew, as with "New conversation" in the admin chat, so the earlier questions and answers do not
+go along. With them in the history, a model repeated its earlier answers and then wrote garbled text. Without a
+`conversation`, such a question uses the conversation `once` of the caller. The old conversation is deleted from the
+store at the next start of the instance.
+
 A request can carry pictures; ioBroker.assistant passes on the photos that users send to the Telegram bot this way:
 
 ```js
@@ -758,6 +764,10 @@ the last copy.
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### **WORK IN PROGRESS**
+
+- (GermanBluefox) `sendTo` "ask" takes `once: true`: the conversation starts anew, without the earlier questions in the history
 
 ### 0.15.5 (2026-12-21)
 
