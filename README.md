@@ -759,6 +759,11 @@ the last copy.
     ### **WORK IN PROGRESS**
 -->
 
+### 0.15.5 (2026-12-21)
+
+- (sadam6752-tech) The pi libraries (chord, pi-ai, pi-codemode, pi-durable, pi-schema) are updated from 1.8.0 to 1.10.0. 0.15.4 and older cannot continue the conversations after that; at the first start the conversations are saved first (`pi-agent-preupgrade-….sqlite.gz`), to go back install 0.15.4 and restore this copy
+- (sadam6752-tech) Code mode: the instructions no longer repeat the descriptions of all tools, which makes each request of a new conversation shorter; a script looks them up when it needs them
+
 ### 0.15.4 (2026-12-16)
 
 - (sadam6752-tech) Security check: the findings of the last full check are shown on the page "Health" of admin (message `getHealth`, area "Security"), without the settings admin checks itself and without notes and accepted findings
@@ -778,11 +783,6 @@ the last copy.
 
 - (sadam6752-tech) Security check, stage 2: a hash of every code file of every installed package is kept, and a file changed without a new version of its package is reported (high); what is new since the last check is marked `new` (adapters and versions, packages with an install script, javascript scripts with risky calls). With the new setting "Check every day and report new findings" (tab **Security**, on by default, 06:30) pi-agent checks by itself every day and 10 minutes after an adapter was installed or updated, and reports new findings to the notifications of ioBroker (bell in admin) and to the messenger chats
 - (sadam6752-tech) Security check, stage 3 (Linux): new open ports and processes, new networks of outgoing connections, connections to ports of mining pools, and a long high CPU load, from `/proc` every 5 minutes after a time of learning (new setting "Watch ports, connections and CPU", on by default); on Windows and macOS the long high CPU load of the instances from `system.adapter.<instance>.cpu`
-
-### 0.15.0 (2026-12-09)
-
-- (sadam6752-tech) Security check (tool `security_check`, stage 1): known malicious (`MAL-`, critical) and vulnerable (high, critical) versions of all installed packages from OSV.dev (only names and versions are sent; can be switched off in the new tab **Security**), adapters from outside npm or the ioBroker repository (notes), and risky settings (admin or web without login, no HTTPS on all interfaces, root, outdated Node.js or js-controller). Only the host of pi-agent; it only reads and warns
-- (sadam6752-tech) A vulnerable package is one finding per version with all its advisories and the version that fixes them; adapters without an enabled instance are marked "(off)"; the time of the check is given in the time zone of the house. The agent does not promise that an update fixes a finding: only an adapter version that ships the fixed package helps
 
 Older changes are listed in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 

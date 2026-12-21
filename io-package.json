@@ -1,8 +1,21 @@
 {
 	"common": {
 		"name": "pi-agent",
-		"version": "0.15.4",
+		"version": "0.15.5",
 		"news": {
+			"0.15.5": {
+				"en": "The pi libraries are updated to 1.10.0. 0.15.4 and older cannot continue the conversations after that; at the first start the conversations are saved as pi-agent-preupgrade-….sqlite.gz, to go back install 0.15.4 and restore this copy. Code mode: shorter instructions for the model",
+				"de": "Die pi-Bibliotheken sind auf 1.10.0 aktualisiert. 0.15.4 und älter können die Unterhaltungen danach nicht fortsetzen; beim ersten Start werden die Unterhaltungen als pi-agent-preupgrade-….sqlite.gz gesichert, zurück geht es mit 0.15.4 und dem Wiederherstellen dieser Kopie. Code-Modus: kürzere Anweisungen für das Modell",
+				"ru": "Библиотеки pi обновлены до 1.10.0. 0.15.4 и старше после этого не могут продолжать беседы; при первом запуске беседы сохраняются как pi-agent-preupgrade-….sqlite.gz, для возврата установите 0.15.4 и восстановите эту копию. Режим кода: более короткие инструкции для модели",
+				"pt": "As bibliotecas pi foram atualizadas para 1.10.0. A 0.15.4 e anteriores não conseguem continuar as conversas depois disso; no primeiro arranque as conversas são guardadas como pi-agent-preupgrade-….sqlite.gz, para voltar instale a 0.15.4 e restaure esta cópia. Modo de código: instruções mais curtas para o modelo",
+				"nl": "De pi-bibliotheken zijn bijgewerkt naar 1.10.0. 0.15.4 en ouder kunnen de gesprekken daarna niet voortzetten; bij de eerste start worden de gesprekken bewaard als pi-agent-preupgrade-….sqlite.gz, om terug te gaan installeer 0.15.4 en zet deze kopie terug. Codemodus: kortere instructies voor het model",
+				"fr": "Les bibliothèques pi passent en 1.10.0. La 0.15.4 et les versions antérieures ne peuvent plus poursuivre les discussions ensuite ; au premier démarrage les discussions sont sauvegardées sous pi-agent-preupgrade-….sqlite.gz, pour revenir installez la 0.15.4 et restaurez cette copie. Mode code : instructions plus courtes pour le modèle",
+				"it": "Le librerie pi sono aggiornate a 1.10.0. La 0.15.4 e precedenti non possono poi continuare le conversazioni; al primo avvio le conversazioni vengono salvate come pi-agent-preupgrade-….sqlite.gz, per tornare indietro installare la 0.15.4 e ripristinare questa copia. Modalità codice: istruzioni più brevi per il modello",
+				"es": "Las bibliotecas pi se actualizan a 1.10.0. La 0.15.4 y anteriores no pueden continuar las conversaciones después; en el primer arranque las conversaciones se guardan como pi-agent-preupgrade-….sqlite.gz, para volver instale la 0.15.4 y restaure esta copia. Modo de código: instrucciones más cortas para el modelo",
+				"pl": "Biblioteki pi zaktualizowano do 1.10.0. 0.15.4 i starsze nie mogą potem kontynuować rozmów; przy pierwszym uruchomieniu rozmowy są zapisywane jako pi-agent-preupgrade-….sqlite.gz, aby wrócić, zainstaluj 0.15.4 i przywróć tę kopię. Tryb kodu: krótsze instrukcje dla modelu",
+				"uk": "Бібліотеки pi оновлено до 1.10.0. 0.15.4 і старіші після цього не можуть продовжувати розмови; під час першого запуску розмови зберігаються як pi-agent-preupgrade-….sqlite.gz, щоб повернутися, встановіть 0.15.4 і відновіть цю копію. Режим коду: коротші інструкції для моделі",
+				"zh-cn": "pi 库更新到 1.10.0。此后 0.15.4 及更早版本无法继续这些对话；首次启动时对话会保存为 pi-agent-preupgrade-….sqlite.gz，要回退请安装 0.15.4 并恢复此备份。代码模式：给模型的说明更短"
+			},
 			"0.15.4": {
 				"en": "Security check: findings on the page \"Health\" of admin (area Security). The pi libraries are updated to 1.8.0: the store of the conversations gets schema 3, which 0.15.3 and older cannot use; at the first start the conversations are saved as pi-agent-preupgrade-….sqlite.gz, to go back install 0.15.3 and restore this copy",
 				"de": "Sicherheitsprüfung: Funde auf der Seite \"Health\" von Admin (Bereich Sicherheit). Die pi-Bibliotheken sind auf 1.8.0 aktualisiert: der Speicher der Unterhaltungen bekommt Schema 3, das 0.15.3 und älter nicht nutzen können; beim ersten Start werden die Unterhaltungen als pi-agent-preupgrade-….sqlite.gz gesichert, zurück geht es mit 0.15.3 und dem Wiederherstellen dieser Kopie",
@@ -80,19 +93,6 @@
 				"pl": "remind_me może wysłać przypomnienie innym kanałem (notify: messenger, voice, admin): „wyślij mi za minutę na Telegram” powiedziane do satelity głosowego trafia do komunikatora zamiast stać się minutnikiem. Przy limicie kontekstu rozmowa jest streszczana w tle po odpowiedzi, więc zapytanie głosowe nie czeka już na streszczenie",
 				"uk": "remind_me може надіслати нагадування в інший канал (notify: messenger, voice, admin): «надішли мені в Telegram за хвилину» на голосовому супутнику йде в месенджер замість таймера. З лімітом контексту розмова стискається у фоні після відповіді, і голосовий запит більше не чекає на стиснення",
 				"zh-cn": "remind_me 可以把提醒发到其他渠道（notify：messenger、voice、admin）：在语音卫星上说“一分钟后通过 Telegram 发给我”会发到消息应用，而不是变成计时器。设置上下文上限后，对话会在回答之后于后台进行摘要，语音请求不再等待摘要"
-			},
-			"0.14.0": {
-				"en": "Commands of the shared command catalog of ioBroker (standard marks such as media.play in the help of an adapter) are shown to the model with their mark: the same mark means the same command on every adapter; list_instances lists the marks and filters by them",
-				"de": "Befehle des gemeinsamen Befehlskatalogs von ioBroker (Standard-Markierungen wie media.play in der Hilfe eines Adapters) werden dem Modell mit ihrer Markierung gezeigt: dieselbe Markierung bedeutet auf jedem Adapter denselben Befehl; list_instances nennt die Markierungen und filtert danach",
-				"ru": "Команды общего каталога команд ioBroker (метки standard вроде media.play в help адаптера) показываются модели со своей меткой: одинаковая метка значит одинаковую команду на любом адаптере; list_instances показывает метки и фильтрует по ним",
-				"pt": "Os comandos do catálogo comum de comandos do ioBroker (marcas standard como media.play na ajuda de um adaptador) são mostrados ao modelo com a sua marca: a mesma marca significa o mesmo comando em qualquer adaptador; list_instances lista as marcas e filtra por elas",
-				"nl": "Opdrachten uit de gedeelde opdrachtcatalogus van ioBroker (standard-markeringen zoals media.play in de help van een adapter) worden met hun markering aan het model getoond: dezelfde markering betekent op elke adapter dezelfde opdracht; list_instances noemt de markeringen en filtert erop",
-				"fr": "Les commandes du catalogue commun de commandes d'ioBroker (marques standard comme media.play dans l'aide d'un adaptateur) sont montrées au modèle avec leur marque : la même marque signifie la même commande sur chaque adaptateur ; list_instances indique les marques et filtre selon elles",
-				"it": "I comandi del catalogo comune dei comandi di ioBroker (contrassegni standard come media.play nell'aiuto di un adattatore) vengono mostrati al modello con il loro contrassegno: lo stesso contrassegno indica lo stesso comando su ogni adattatore; list_instances elenca i contrassegni e filtra in base ad essi",
-				"es": "Los comandos del catálogo común de comandos de ioBroker (marcas standard como media.play en la ayuda de un adaptador) se muestran al modelo con su marca: la misma marca significa el mismo comando en cualquier adaptador; list_instances indica las marcas y filtra por ellas",
-				"pl": "Polecenia wspólnego katalogu poleceń ioBroker (znaczniki standard, np. media.play w pomocy adaptera) są pokazywane modelowi z ich znacznikiem: ten sam znacznik oznacza to samo polecenie w każdym adapterze; list_instances podaje znaczniki i filtruje według nich",
-				"uk": "Команди спільного каталогу команд ioBroker (мітки standard на кшталт media.play у help адаптера) показуються моделі зі своєю міткою: однакова мітка означає однакову команду на будь-якому адаптері; list_instances показує мітки й фільтрує за ними",
-				"zh-cn": "ioBroker 共享命令目录中的命令（适配器帮助中的 standard 标记，例如 media.play）会连同其标记展示给模型：相同标记在任何适配器上都表示相同的命令；list_instances 会列出这些标记并可按其筛选"
 			}
 		},
 		"titleLang": {

@@ -1,5 +1,10 @@
 # Older Changelog
 
+### 0.15.0 (2026-12-09)
+
+- (sadam6752-tech) Security check (tool `security_check`, stage 1): known malicious (`MAL-`, critical) and vulnerable (high, critical) versions of all installed packages from OSV.dev (only names and versions are sent; can be switched off in the new tab **Security**), adapters from outside npm or the ioBroker repository (notes), and risky settings (admin or web without login, no HTTPS on all interfaces, root, outdated Node.js or js-controller). Only the host of pi-agent; it only reads and warns
+- (sadam6752-tech) A vulnerable package is one finding per version with all its advisories and the version that fixes them; adapters without an enabled instance are marked "(off)"; the time of the check is given in the time zone of the house. The agent does not promise that an update fixes a finding: only an adapter version that ships the fixed package helps
+
 ### 0.14.1 (2026-12-08)
 
 - (sadam6752-tech) With a context limit (Tokens per request) a conversation is summarised after the answer, in the background, instead of before the request: a voice request that crossed the limit no longer waits 8-10 s for the summary. Before the answer only when the context would not fit the window of the model; a request during a running summary is answered with the old history. The debug log tells how long a summary took
