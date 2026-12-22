@@ -185,16 +185,22 @@ const MAX_CALLER_INSTRUCTIONS = 20000;
  * A caller that sends `language` (ioBroker.assistant) speaks the answers: its conversation also gets the rule to mark
  * the language of each answer, which comes back as `language` of the result.
  *
+ * A question on its own (`once: true`, e.g. the summary of the health page of admin) starts its conversation anew,
+ * without the earlier questions in the history; without a conversation name it uses the conversation "once" of the
+ * caller, never the root conversation.
+ *
  * @param {unknown} from sender of the message, e.g. "system.adapter.assistant.0"
- * @param {{ conversation?: unknown, instructions?: unknown, language?: unknown }} message message of the caller
- * @returns {{ kind: 'sendTo', instance?: string, chatId?: string, instructions?: string }} target
+ * @param {{ conversation?: unknown, instructions?: unknown, language?: unknown, once?: unknown }} message message of the caller
+ * @returns {{ kind: 'sendTo', instance?: string, chatId?: string, instructions?: string, once?: true }} target
  */
 function sendToTarget(from, message) {
+    const once = message.once === true;
     // "/" separates instance and chat in the key of telegram.chats
-    const conversation = String(message.conversation ?? '')
-        .trim()
-        .replace(/\//g, '_')
-        .slice(0, 100);
+    const conversation = (
+        String(message.conversation ?? '')
+            .trim()
+            .replace(/\//g, '_') || (once ? 'once' : '')
+    ).slice(0, 100);
     if (!conversation) {
         return { kind: 'sendTo' };
     }
@@ -210,6 +216,7 @@ function sendToTarget(from, message) {
         instance: `sendTo:${caller || '?'}`,
         chatId: conversation,
         ...(instructions ? { instructions } : {}),
+        ...(once ? { once } : {}),
     };
 }
 
@@ -1476,6 +1483,32 @@ class PiAgent extends utils.Adapter {
             return chatKey('job', target.chatId);
         }
         return target.kind === 'chat' ? chatKey(target.instance, target.chatId) : '';
+    }
+
+    /**
+     * The chat starts anew: its next request gets a new conversation. The old one is deleted from the store at the
+     * next start (lib/purge.js). Used by "New conversation" of the admin chat and by a question on its own (`once`).
+     *
+     * @param {string} key key in telegram.chats, e.g. "sendTo:assistant.0/admin-mio-summary"
+     */
+    async forgetConversation(key) {
+        const old = this.chats[key];
+        if (old === undefined) {
+            return;
+        }
+        queuePurge(utils.getAbsoluteInstanceDataDir(this), old);
+        delete this.chats[key];
+        this.callerInstructions.delete(key);
+        this.contextTokens.delete(String(old));
+        // chats run in parallel; chained writes always store the newest map
+        this.chatsWrite = (this.chatsWrite || Promise.resolve())
+            .then(async () => {
+                await this.setStateAsync('telegram.chats', { val: JSON.stringify(this.chats), ack: true });
+            })
+            .catch(e => {
+                this.log.warn(`Messenger chats could not be saved: ${e.message}`);
+            });
+        await this.chatsWrite;
     }
 
     /**
@@ -3164,7 +3197,7 @@ class PiAgent extends utils.Adapter {
      *
      * @param {string | Array<object>} content user text, or text and image blocks
      * @param {string} requestId stable id, so a retry finds the original submission
-     * @param {{ kind: string, instance?: string, chatId?: string }} [target] where the answer goes (kept for a restart)
+     * @param {{ kind: string, instance?: string, chatId?: string, once?: boolean }} [target] where the answer goes (kept for a restart)
      * @param {{ resumed?: boolean }} [options] resumed: a request accepted before a restart, which no limit refuses
      * @returns {Promise<string>} answer text
      */
@@ -3193,6 +3226,11 @@ class PiAgent extends utils.Adapter {
         const previous = this.queues.get(key) || Promise.resolve();
         const run = Promise.all([admitted, previous]).then(async () => {
             try {
+                if (target.once && !options.resumed) {
+                    // a question on its own: the earlier questions do not go along. In the queue, so that a request
+                    // before it still has its conversation; not after a restart, the request is in it already
+                    await this.forgetConversation(key);
+                }
                 const conversation = await this.conversationFor(target);
                 const submission = await conversation.submit({ type: 'input', content, requestId }, this.context);
                 const settled = await submission.wait(this.context);
@@ -3544,10 +3582,7 @@ class PiAgent extends utils.Adapter {
             if (busy()) {
                 return { error: 'busy' };
             }
-            // the old conversation is deleted from the store at the next start (lib/purge.js)
-            queuePurge(utils.getAbsoluteInstanceDataDir(this), this.chats[key]);
-            delete this.chats[key];
-            await this.setStateAsync('telegram.chats', { val: JSON.stringify(this.chats), ack: true });
+            await this.forgetConversation(key);
             this.adminChat.clear(user);
             this.log.info(`Admin chat of ${user}: new conversation`);
             return { ok: true };
