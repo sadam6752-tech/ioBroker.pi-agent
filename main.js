@@ -3197,7 +3197,7 @@ class PiAgent extends utils.Adapter {
      *
      * @param {string | Array<object>} content user text, or text and image blocks
      * @param {string} requestId stable id, so a retry finds the original submission
-     * @param {{ kind: string, instance?: string, chatId?: string }} [target] where the answer goes (kept for a restart)
+     * @param {{ kind: string, instance?: string, chatId?: string, once?: boolean }} [target] where the answer goes (kept for a restart)
      * @param {{ resumed?: boolean }} [options] resumed: a request accepted before a restart, which no limit refuses
      * @returns {Promise<string>} answer text
      */
