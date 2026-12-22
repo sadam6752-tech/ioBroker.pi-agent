@@ -765,7 +765,7 @@ the last copy.
     ### **WORK IN PROGRESS**
 -->
 
-### **WORK IN PROGRESS**
+### 0.15.6 (2026-12-22)
 
 - (GermanBluefox) `sendTo` "ask" takes `once: true`: the conversation starts anew, without the earlier questions in the history
 
@@ -788,11 +788,6 @@ the last copy.
 
 - (sadam6752-tech) Security check, stage 4: the tool `security_review` lets a model explain one package, file or script on request, in a separate call without tools, with the code as marked data; a file changed without a new version is compared with the same version on npm
 - (sadam6752-tech) Security check: findings can be accepted (tool `security_accept`, confirmed in the chat), the messages can be in the language of each chat (setting "Messages in the language of the chat"), the answer names the time of the last check
-
-### 0.15.1 (2026-12-09)
-
-- (sadam6752-tech) Security check, stage 2: a hash of every code file of every installed package is kept, and a file changed without a new version of its package is reported (high); what is new since the last check is marked `new` (adapters and versions, packages with an install script, javascript scripts with risky calls). With the new setting "Check every day and report new findings" (tab **Security**, on by default, 06:30) pi-agent checks by itself every day and 10 minutes after an adapter was installed or updated, and reports new findings to the notifications of ioBroker (bell in admin) and to the messenger chats
-- (sadam6752-tech) Security check, stage 3 (Linux): new open ports and processes, new networks of outgoing connections, connections to ports of mining pools, and a long high CPU load, from `/proc` every 5 minutes after a time of learning (new setting "Watch ports, connections and CPU", on by default); on Windows and macOS the long high CPU load of the instances from `system.adapter.<instance>.cpu`
 
 Older changes are listed in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 

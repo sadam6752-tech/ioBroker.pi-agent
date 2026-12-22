@@ -1,8 +1,21 @@
 {
 	"common": {
 		"name": "pi-agent",
-		"version": "0.15.5",
+		"version": "0.15.6",
 		"news": {
+			"0.15.6": {
+				"en": "sendTo \"ask\" takes \"once: true\": the conversation starts anew, without the earlier questions in the history (e.g. for the summaries on the page \"Health\" of admin)",
+				"de": "sendTo \"ask\" kennt \"once: true\": Die Unterhaltung beginnt neu, ohne die früheren Fragen im Verlauf (z. B. für die Zusammenfassungen auf der Seite \"Health\" des Admin)",
+				"ru": "sendTo \"ask\" принимает \"once: true\": беседа начинается заново, без прежних вопросов в истории (например, для сводок на странице \"Health\" в admin)",
+				"pt": "sendTo \"ask\" aceita \"once: true\": a conversa começa de novo, sem as perguntas anteriores no histórico (por exemplo, para os resumos na página \"Health\" do admin)",
+				"nl": "sendTo \"ask\" kent \"once: true\": het gesprek begint opnieuw, zonder de eerdere vragen in de geschiedenis (bijv. voor de samenvattingen op de pagina \"Health\" van admin)",
+				"fr": "sendTo \"ask\" accepte \"once: true\" : la conversation recommence à zéro, sans les questions précédentes dans l'historique (par exemple pour les résumés de la page \"Health\" d'admin)",
+				"it": "sendTo \"ask\" accetta \"once: true\": la conversazione ricomincia da capo, senza le domande precedenti nella cronologia (ad esempio per i riepiloghi della pagina \"Health\" di admin)",
+				"es": "sendTo \"ask\" admite \"once: true\": la conversación empieza de nuevo, sin las preguntas anteriores en el historial (por ejemplo, para los resúmenes de la página \"Health\" de admin)",
+				"pl": "sendTo \"ask\" przyjmuje \"once: true\": rozmowa zaczyna się od nowa, bez wcześniejszych pytań w historii (np. dla podsumowań na stronie \"Health\" w adminie)",
+				"uk": "sendTo \"ask\" приймає \"once: true\": розмова починається заново, без попередніх запитань в історії (наприклад, для зведень на сторінці \"Health\" в admin)",
+				"zh-cn": "sendTo \"ask\" 支持 \"once: true\"：对话重新开始，历史记录中不含之前的问题（例如用于 admin \"Health\" 页面的摘要）"
+			},
 			"0.15.5": {
 				"en": "The pi libraries are updated to 1.10.0. 0.15.4 and older cannot continue the conversations after that; at the first start the conversations are saved as pi-agent-preupgrade-….sqlite.gz, to go back install 0.15.4 and restore this copy. Code mode: shorter instructions for the model",
 				"de": "Die pi-Bibliotheken sind auf 1.10.0 aktualisiert. 0.15.4 und älter können die Unterhaltungen danach nicht fortsetzen; beim ersten Start werden die Unterhaltungen als pi-agent-preupgrade-….sqlite.gz gesichert, zurück geht es mit 0.15.4 und dem Wiederherstellen dieser Kopie. Code-Modus: kürzere Anweisungen für das Modell",
@@ -80,19 +93,6 @@
 				"pl": "Nowe narzędzie security_check: znane złośliwe i podatne wersje pakietów zainstalowanych adapterów (OSV.dev, wysyłane są tylko nazwy i wersje, można wyłączyć w nowej karcie Bezpieczeństwo), adaptery spoza npm lub repozytorium ioBroker oraz ryzykowne ustawienia (admin lub web bez logowania, brak HTTPS, root, przestarzały Node.js lub js-controller). Tylko odczytuje i ostrzega",
 				"uk": "Новий інструмент security_check: відомі шкідливі та вразливі версії пакетів встановлених адаптерів (OSV.dev, надсилаються лише назви й версії, можна вимкнути на новій вкладці «Безпека»), адаптери не з npm або не з репозиторію ioBroker і ризиковані налаштування (admin або web без входу, без HTTPS, root, застарілий Node.js або js-controller). Лише читає й попереджає",
 				"zh-cn": "新工具 security_check：已安装适配器中已知的恶意和有漏洞的软件包版本（OSV.dev，只发送名称和版本，可在新的“安全”选项卡中关闭）、来自 npm 或 ioBroker 仓库之外的适配器，以及有风险的设置（admin 或 web 无登录、无 HTTPS、以 root 运行、过时的 Node.js 或 js-controller）。它只读取并发出警告"
-			},
-			"0.14.1": {
-				"en": "remind_me can send a reminder to another channel (notify: messenger, voice, admin): \"send me in Telegram in one minute\" asked on a voice satellite goes to the messenger instead of a timer. With a context limit, a conversation is summarised in the background after the answer, so a voice request no longer waits for the summary",
-				"de": "remind_me kann eine Erinnerung an einen anderen Kanal schicken (notify: messenger, voice, admin): „schick mir in einer Minute in Telegram“ an einem Sprachsatelliten geht an den Messenger statt als Timer. Mit Kontextlimit wird ein Gespräch nach der Antwort im Hintergrund zusammengefasst, eine Sprachanfrage wartet nicht mehr darauf",
-				"ru": "remind_me может отправить напоминание в другой канал (notify: messenger, voice, admin): «пришли мне в Telegram через минуту» на голосовом спутнике уходит в мессенджер, а не становится таймером. С лимитом контекста разговор сжимается в фоне после ответа, и голосовой запрос больше не ждёт сжатия",
-				"pt": "remind_me pode enviar um lembrete para outro canal (notify: messenger, voice, admin): \"envia-me no Telegram daqui a um minuto\" pedido num satélite de voz vai para o mensageiro em vez de um temporizador. Com um limite de contexto, a conversa é resumida em segundo plano depois da resposta, e um pedido de voz já não espera pelo resumo",
-				"nl": "remind_me kan een herinnering naar een ander kanaal sturen (notify: messenger, voice, admin): \"stuur me over een minuut in Telegram\" op een spraaksatelliet gaat naar de messenger in plaats van een timer. Met een contextlimiet wordt een gesprek na het antwoord op de achtergrond samengevat, zodat een spraakverzoek niet meer op de samenvatting wacht",
-				"fr": "remind_me peut envoyer un rappel vers un autre canal (notify : messenger, voice, admin) : « envoie-moi dans Telegram dans une minute » demandé sur un satellite vocal va à la messagerie au lieu d'un minuteur. Avec une limite de contexte, une conversation est résumée en arrière-plan après la réponse : une demande vocale n'attend plus le résumé",
-				"it": "remind_me può inviare un promemoria a un altro canale (notify: messenger, voice, admin): \"mandami su Telegram tra un minuto\" chiesto su un satellite vocale va al messenger invece di diventare un timer. Con un limite di contesto, la conversazione viene riassunta in background dopo la risposta e una richiesta vocale non attende più il riassunto",
-				"es": "remind_me puede enviar un recordatorio a otro canal (notify: messenger, voice, admin): \"envíame por Telegram dentro de un minuto\" pedido en un satélite de voz va al mensajero en lugar de un temporizador. Con un límite de contexto, la conversación se resume en segundo plano después de la respuesta y una petición de voz ya no espera al resumen",
-				"pl": "remind_me może wysłać przypomnienie innym kanałem (notify: messenger, voice, admin): „wyślij mi za minutę na Telegram” powiedziane do satelity głosowego trafia do komunikatora zamiast stać się minutnikiem. Przy limicie kontekstu rozmowa jest streszczana w tle po odpowiedzi, więc zapytanie głosowe nie czeka już na streszczenie",
-				"uk": "remind_me може надіслати нагадування в інший канал (notify: messenger, voice, admin): «надішли мені в Telegram за хвилину» на голосовому супутнику йде в месенджер замість таймера. З лімітом контексту розмова стискається у фоні після відповіді, і голосовий запит більше не чекає на стиснення",
-				"zh-cn": "remind_me 可以把提醒发到其他渠道（notify：messenger、voice、admin）：在语音卫星上说“一分钟后通过 Telegram 发给我”会发到消息应用，而不是变成计时器。设置上下文上限后，对话会在回答之后于后台进行摘要，语音请求不再等待摘要"
 			}
 		},
 		"titleLang": {
