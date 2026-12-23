@@ -1,5 +1,10 @@
 # Older Changelog
 
+### 0.15.2 (2026-12-09)
+
+- (sadam6752-tech) Security check, stage 4: the tool `security_review` lets a model explain one package, file or script on request, in a separate call without tools, with the code as marked data; a file changed without a new version is compared with the same version on npm
+- (sadam6752-tech) Security check: findings can be accepted (tool `security_accept`, confirmed in the chat), the messages can be in the language of each chat (setting "Messages in the language of the chat"), the answer names the time of the last check
+
 ### 0.15.1 (2026-12-09)
 
 - (sadam6752-tech) Security check, stage 2: a hash of every code file of every installed package is kept, and a file changed without a new version of its package is reported (high); what is new since the last check is marked `new` (adapters and versions, packages with an install script, javascript scripts with risky calls). With the new setting "Check every day and report new findings" (tab **Security**, on by default, 06:30) pi-agent checks by itself every day and 10 minutes after an adapter was installed or updated, and reports new findings to the notifications of ioBroker (bell in admin) and to the messenger chats

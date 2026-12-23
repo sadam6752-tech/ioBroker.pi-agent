@@ -43,6 +43,8 @@ function fakeAdapter({
     telegramOff = false,
     versions = {},
     scripts = [],
+    adminHealth = true,
+    adminNative = {},
 } = {}) {
     const adapters = { telegram: '1.0.0', web: '6.0.0', 'js-controller': '7.2.5', ...versions };
     const objects = {
@@ -61,6 +63,7 @@ function fakeAdapter({
         },
         'system.config': { common: { activeRepo: ['stable'] } },
         'system.host.iobroker': { common: { installedVersion: '7.2.5' } },
+        ...(adminHealth ? { 'admin.0.health.report': { type: 'state' } } : {}),
     };
     const rows = {
         adapter: Object.entries(adapters).map(([name, version]) => ({
@@ -70,6 +73,10 @@ function fakeAdapter({
             },
         })),
         instance: [
+            {
+                id: 'system.adapter.admin.0',
+                value: { common: { name: 'admin', enabled: true, host: 'iobroker' }, native: adminNative },
+            },
             {
                 id: 'system.adapter.telegram.0',
                 value: { common: { name: 'telegram', enabled: !telegramOff, host: 'iobroker' }, native: {} },
@@ -191,7 +198,7 @@ function setup(adapterOptions, netOptions, more = {}) {
         osv: () => true,
         fetchImpl: net.fetchImpl,
         now: () => NOW,
-        processInfo: { version: 'v24.11.0', uid: 1000 },
+        processInfo: { uid: 1000 },
         ...more,
     });
     return { check, net, root, data };
@@ -282,21 +289,24 @@ test('quick uses no network; OSV switched off is named', async () => {
     assert.ok(full.notChecked.some(n => /switched off in the settings/.test(n)));
 });
 
-test('configuration: web without login on all interfaces, no HTTPS, root, Node.js past its end; other hosts not checked', async () => {
+test('configuration: root; logins, HTTPS and Node.js are left to the page "Health" of admin; other hosts not checked', async () => {
     const { check } = setup(
         { instances: { 'web.0': { auth: false, secure: false, bind: '0.0.0.0' } }, hosts: ['iobroker', 'pi2'] },
         {},
-        { processInfo: { version: 'v20.18.0', uid: 0 } },
+        { processInfo: { uid: 0 } },
     );
     const result = await check.run('quick');
     const ids = result.findings.filter(f => f.kind === 'configuration').map(f => `${f.severity} ${f.id}`);
-    assert.deepEqual(ids.sort(), [
-        'high no-authentication',
-        'high node-end-of-life',
-        'high runs-as-root',
-        'medium no-https',
-    ]);
+    assert.deepEqual(ids, ['high runs-as-root']);
     assert.ok(result.notChecked.some(n => /^host pi2: only the host of pi-agent/.test(n)));
+    assert.ok(!result.notChecked.some(n => n.startsWith('settings:')), 'admin has the page');
+});
+
+test('an admin without the page "Health", or with it switched off, is named as not checked', async () => {
+    for (const options of [{ adminHealth: false }, { adminNative: { disableHealth: true } }]) {
+        const result = await setup(options).check.run('quick');
+        assert.ok(result.notChecked.some(n => /^settings: logins, HTTPS and the Node\.js version/.test(n)));
+    }
 });
 
 test('a missing package-lock.json is named, the rest is still checked', async () => {
@@ -362,7 +372,7 @@ function again(first, adapterOptions, lock, netOptions) {
         fetchImpl: fakeNet(netOptions).fetchImpl,
         now: () => NOW + (netOptions ? 3 * 86_400_000 : 3_600_000),
         timeZone: () => 'Europe/Berlin',
-        processInfo: { version: 'v24.11.0', uid: 1000 },
+        processInfo: { uid: 1000 },
     });
 }
 

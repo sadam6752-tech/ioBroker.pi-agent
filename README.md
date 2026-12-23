@@ -566,9 +566,8 @@ ports, connections and CPU. Nothing is sent to OSV.dev.
 
 **Page "Health" of admin** (admin with system health, `getHealth`): the findings of the last full check, the daily
 one or one asked in the chat, are also shown there in the area "Security" and count in its score: critical as an
-error, high and medium as a warning, low as info; notes are not. Admin checks servers without login or HTTPS and
-Node.js itself, so pi-agent leaves these out there. Accepted findings are left out, nothing is sent when the check is
-off, and admin gets the answer at once, without a new check.
+error, high and medium as a warning, low as info; notes are not. Accepted findings
+are left out, nothing is sent when the check is off, and admin gets the answer at once, without a new check.
 
 - **Packages:** all installed packages and versions from `package-lock.json` in the ioBroker root of the host, with the
   adapters that pull each one in (no network).
@@ -583,9 +582,9 @@ off, and admin gets the answer at once, without a new check.
 - **Origin of the adapters:** not in the ioBroker repository chosen in admin, installed not from npm (GitHub, a URL
   or a `.tgz`, `common.installedFrom`) — both are **notes**, not alarms; with scope `full` also an installed version
   that is not published on npm.
-- **Configuration:** admin or web without a login, instances that listen on all interfaces without HTTPS, ioBroker
-  running as root, a Node.js version past its end of support or not an LTS version, js-controller older than in the
-  repository. No login is tried.
+- **Configuration:** ioBroker running as root, js-controller older than in the repository. Logins, HTTPS and the
+  Node.js version are not checked here: the page "Health" of admin (8.4 or newer) does that. When that page is not
+  there or switched off, the report says so under `notChecked`.
 - Only the host of pi-agent is checked; other hosts are listed as not checked.
 - **Changed files:** the first check keeps a hash of every code file (`.js`, `.cjs`, `.mjs`, `.node`, `.sh`) of every
   installed package, adapters and their dependencies, in `security-state.json.gz` in the data directory of the
@@ -802,7 +801,7 @@ the last copy.
     ### **WORK IN PROGRESS**
 -->
 
-### **WORK IN PROGRESS**
+### 0.16.0 (2026-12-23)
 
 - (sadam6752-tech) New, off by default: "What are my habits?" in a messenger or the admin chat sends a report of what is switched by hand at about the same time on most days, and of the values of scripts you regularly correct, computed from ioBroker.recorder on your host, without the language model
 - (sadam6752-tech) New, off by default: suggestions from the habits in the messenger, with a check against the past days, two buttons and a limit per week; nothing is switched or created
@@ -810,6 +809,7 @@ the last copy.
 - (sadam6752-tech) Fixed: "on", "1" or "yes" for a switch was written as `false`; an unclear value is now refused
 - (sadam6752-tech) Fixed: a job with an interval started its interval anew at every restart before its first run
 - (sadam6752-tech) Security check: a second change of the same package is reported again, also after the first one was accepted; a check without network or while npm installs something no longer forgets what was seen and accepted. Accepted "changed files" findings are shown once more after the update
+- (sadam6752-tech) Security check: logins, HTTPS and the Node.js version are no longer checked here, the page "Health" of admin (8.4 or newer) does that; without that page the report names them as not checked
 - (sadam6752-tech) An unexpected error in the background goes to the log instead of stopping the instance; an unreadable `telegram.chats` no longer prevents the start
 - (sadam6752-tech) `house_events` names the script that switched something
 
@@ -831,11 +831,6 @@ the last copy.
 
 - (sadam6752-tech) Security check: the new setting "Security check on" (tab **Security**, on by default) switches it off completely: no security tools for the agent, no daily check, no watch of ports, connections and CPU
 - (sadam6752-tech) The deletion of old conversations and of old pictures in the store also works with schema 3 of the store (Pi Durable 1.8)
-
-### 0.15.2 (2026-12-09)
-
-- (sadam6752-tech) Security check, stage 4: the tool `security_review` lets a model explain one package, file or script on request, in a separate call without tools, with the code as marked data; a file changed without a new version is compared with the same version on npm
-- (sadam6752-tech) Security check: findings can be accepted (tool `security_accept`, confirmed in the chat), the messages can be in the language of each chat (setting "Messages in the language of the chat"), the answer names the time of the last check
 
 Older changes are listed in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 
