@@ -7,50 +7,65 @@ const { parseAllowlist, scopePattern, parseWriteRules, isWriteAllowed, requestId
 const { coerce, nameText } = require('../lib/tools');
 
 test('allowlist: empty list denies everything', () => {
-	assert.equal(isWriteAllowed('hm-rpc.0.Licht', parseAllowlist('')), false);
+    assert.equal(isWriteAllowed('hm-rpc.0.Licht', parseAllowlist('')), false);
 });
 
 test('allowlist: matches, comments, blank lines', () => {
-	const list = parseAllowlist('# rooms\n^hm-rpc\\.0\\.Wohnzimmer\\.\n\n^javascript\\.0\\.agent\\.');
-	assert.equal(list.length, 2);
-	assert.equal(isWriteAllowed('hm-rpc.0.Wohnzimmer.Licht', list), true);
-	assert.equal(isWriteAllowed('hm-rpc.0.Haustuer.Schloss', list), false);
+    const list = parseAllowlist('# rooms\n^hm-rpc\\.0\\.Wohnzimmer\\.\n\n^javascript\\.0\\.agent\\.');
+    assert.equal(list.length, 2);
+    assert.equal(isWriteAllowed('hm-rpc.0.Wohnzimmer.Licht', list), true);
+    assert.equal(isWriteAllowed('hm-rpc.0.Haustuer.Schloss', list), false);
 });
 
 test('allowlist: a broken line is reported and skipped, never opens the list', () => {
-	const bad = [];
-	const list = parseAllowlist('(unclosed\n^ok\\.', (line, msg) => bad.push([line, msg]));
-	assert.equal(list.length, 1);
-	assert.equal(bad.length, 1);
-	assert.equal(isWriteAllowed('anything', list), false);
+    const bad = [];
+    const list = parseAllowlist('(unclosed\n^ok\\.', (line, msg) => bad.push([line, msg]));
+    assert.equal(list.length, 1);
+    assert.equal(bad.length, 1);
+    assert.equal(isWriteAllowed('anything', list), false);
 });
 
 test('requestId: same trigger gives the same id, another value another id', () => {
-	assert.equal(requestIdFor(crypto, 1, 'a'), requestIdFor(crypto, 1, 'a'));
-	assert.notEqual(requestIdFor(crypto, 1, 'a'), requestIdFor(crypto, 1, 'b'));
+    assert.equal(requestIdFor(crypto, 1, 'a'), requestIdFor(crypto, 1, 'a'));
+    assert.notEqual(requestIdFor(crypto, 1, 'a'), requestIdFor(crypto, 1, 'b'));
+});
+
+test('coerce: a text that is no value of the type is refused, never taken for false or 0', () => {
+    for (const on of ['on', 'ON', '1', 'yes', ' true ', 'ein']) {
+        assert.equal(coerce(on, 'boolean'), true, on);
+    }
+    for (const off of ['off', '0', 'no', 'False', 'aus']) {
+        assert.equal(coerce(off, 'boolean'), false, off);
+    }
+    assert.throws(() => coerce('toggle', 'boolean'), /not a boolean/);
+    assert.throws(() => coerce('', 'boolean'), /not a boolean/);
+    assert.throws(() => coerce('', 'number'), /not a number/);
+    assert.throws(() => coerce(' ', 'number'), /not a number/);
+    assert.equal(coerce(0, 'boolean'), false);
+    assert.equal(coerce('0', 'number'), 0);
 });
 
 test('coerce: converts to the declared state type', () => {
-	assert.equal(coerce('true', 'boolean'), true);
-	assert.equal(coerce('false', 'boolean'), false);
-	assert.equal(coerce('21.5', 'number'), 21.5);
-	assert.equal(coerce(5, 'string'), '5');
-	assert.throws(() => coerce('abc', 'number'));
+    assert.equal(coerce('true', 'boolean'), true);
+    assert.equal(coerce('false', 'boolean'), false);
+    assert.equal(coerce('21.5', 'number'), 21.5);
+    assert.equal(coerce(5, 'string'), '5');
+    assert.throws(() => coerce('abc', 'number'));
 });
 
 test('nameText: handles translated names', () => {
-	assert.equal(nameText({ en: 'Light', de: 'Licht' }), 'Light');
-	assert.equal(nameText('Plain'), 'Plain');
-	assert.equal(nameText(undefined), '');
+    assert.equal(nameText({ en: 'Light', de: 'Licht' }), 'Light');
+    assert.equal(nameText('Plain'), 'Plain');
+    assert.equal(nameText(undefined), '');
 });
 
 test('io-package: the API keys, the SFTP password and the RAG token are declared encrypted and protected at the top level', () => {
-	const io = require('../io-package.json');
-	// js-controller reads these two lists from the top level only; inside "common" they are ignored.
-	assert.deepEqual(io.encryptedNative, ['apiKey', 'remotePassword', 'speechApiKey', 'docsToken']);
-	assert.deepEqual(io.protectedNative, ['apiKey', 'remotePassword', 'speechApiKey', 'docsToken']);
-	assert.equal('encryptedNative' in io.common, false);
-	assert.equal('protectedNative' in io.common, false);
+    const io = require('../io-package.json');
+    // js-controller reads these two lists from the top level only; inside "common" they are ignored.
+    assert.deepEqual(io.encryptedNative, ['apiKey', 'remotePassword', 'speechApiKey', 'docsToken']);
+    assert.deepEqual(io.protectedNative, ['apiKey', 'remotePassword', 'speechApiKey', 'docsToken']);
+    assert.equal('encryptedNative' in io.common, false);
+    assert.equal('protectedNative' in io.common, false);
 });
 
 /**
@@ -66,52 +81,52 @@ function allItems(items) {
 }
 
 test('jsonConfig: every field has xs..xl from 1 to 12, xs 12, never wider on a larger display (repochecker E5507-E5511)', () => {
-	const config = require('../admin/jsonConfig.json');
-	const sizes = ['xs', 'sm', 'md', 'lg', 'xl'];
-	// the repochecker does not ask for sizes of these (sizesOptional)
-	const optional = ['checkDocker', 'custom', 'deviceManager', 'divider', 'header', 'infoBox', 'staticImage'];
-	for (const [key, item] of allItems(config.items)) {
-		if (item.type === 'tabs' || item.type === 'panel' || optional.includes(item.type)) {
-			continue;
-		}
-		for (const size of sizes) {
-			assert.ok(item[size] >= 1 && item[size] <= 12, `${key}: ${size} is ${item[size]}`);
-		}
-		assert.equal(item.xs, 12, `${key}: xs`);
-		for (let i = 1; i < sizes.length; i++) {
-			assert.ok(
-				item[sizes[i]] <= item[sizes[i - 1]],
-				`${key}: ${sizes[i]} (${item[sizes[i]]}) is wider than ${sizes[i - 1]} (${item[sizes[i - 1]]})`,
-			);
-		}
-	}
+    const config = require('../admin/jsonConfig.json');
+    const sizes = ['xs', 'sm', 'md', 'lg', 'xl'];
+    // the repochecker does not ask for sizes of these (sizesOptional)
+    const optional = ['checkDocker', 'custom', 'deviceManager', 'divider', 'header', 'infoBox', 'staticImage'];
+    for (const [key, item] of allItems(config.items)) {
+        if (item.type === 'tabs' || item.type === 'panel' || optional.includes(item.type)) {
+            continue;
+        }
+        for (const size of sizes) {
+            assert.ok(item[size] >= 1 && item[size] <= 12, `${key}: ${size} is ${item[size]}`);
+        }
+        assert.equal(item.xs, 12, `${key}: xs`);
+        for (let i = 1; i < sizes.length; i++) {
+            assert.ok(
+                item[sizes[i]] <= item[sizes[i - 1]],
+                `${key}: ${sizes[i]} (${item[sizes[i]]}) is wider than ${sizes[i - 1]} (${item[sizes[i - 1]]})`,
+            );
+        }
+    }
 });
 
 test('jsonConfig: only component types the admin knows', () => {
-	const config = require('../admin/jsonConfig.json');
-	const known = new Set([
-		'text',
-		'password',
-		'number',
-		'checkbox',
-		'select',
-		'instance',
-		'header',
-		'autocompleteSendTo',
-		'staticText',
-		'table',
-		'tabs',
-		'panel',
-		'sendTo',
-		'credential', // admin 8: a credential of the central credential store
-		'selectSendTo',
-	]);
-	for (const [key, item] of allItems(config.items)) {
-		assert.ok(known.has(item.type), `${key} uses unknown type "${item.type}"`);
-		for (const column of item.type === 'table' ? item.items : []) {
-			assert.ok(known.has(column.type), `${key}.${column.attr} uses unknown type "${column.type}"`);
-		}
-	}
+    const config = require('../admin/jsonConfig.json');
+    const known = new Set([
+        'text',
+        'password',
+        'number',
+        'checkbox',
+        'select',
+        'instance',
+        'header',
+        'autocompleteSendTo',
+        'staticText',
+        'table',
+        'tabs',
+        'panel',
+        'sendTo',
+        'credential', // admin 8: a credential of the central credential store
+        'selectSendTo',
+    ]);
+    for (const [key, item] of allItems(config.items)) {
+        assert.ok(known.has(item.type), `${key} uses unknown type "${item.type}"`);
+        for (const column of item.type === 'table' ? item.items : []) {
+            assert.ok(known.has(column.type), `${key}.${column.attr} uses unknown type "${column.type}"`);
+        }
+    }
 });
 
 /** Brand names that read the same in every language. */
@@ -172,16 +187,19 @@ test('io-package: the messagebox is really enabled (sendTo reaches the adapter)'
     // js-controller (isMessageboxSupported): when common.supportedMessages exists, common.messagebox is ignored and
     // the adapter subscribes to messages only if one of its values is true. {custom: false} switched sendTo off.
     const supported = io.common.supportedMessages;
-    const enabled = supported && typeof supported === 'object'
-        ? Object.values(supported).some(v => v !== false)
-        : Boolean(io.common.messagebox);
+    const enabled =
+        supported && typeof supported === 'object'
+            ? Object.values(supported).some(v => v !== false)
+            : Boolean(io.common.messagebox);
     assert.ok(enabled, 'sendTo would never reach the adapter');
 });
 
 test('jsonConfig: every field of the admin page is a native setting with a default', () => {
     const config = require('../admin/jsonConfig.json');
     const io = require('../io-package.json');
-    const fields = allItems(config.items).filter(([key, item]) => !key.startsWith('_') && !['tabs', 'header', 'staticText', 'sendTo'].includes(item.type));
+    const fields = allItems(config.items).filter(
+        ([key, item]) => !key.startsWith('_') && !['tabs', 'header', 'staticText', 'sendTo'].includes(item.type),
+    );
     for (const [key] of fields) {
         assert.ok(key in io.native, `${key} has no default in io-package native`);
     }

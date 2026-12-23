@@ -279,6 +279,78 @@
                     "lg": 4,
                     "xl": 4
                 },
+                "_habitsHeader": {
+                    "type": "header",
+                    "text": "Habits (ioBroker.recorder)",
+                    "size": 4,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "_habitsInfo": {
+                    "type": "staticText",
+                    "text": "Ask the agent in a messenger or in the admin chat \"what are my habits?\": it searches the last 30 days of ioBroker.recorder for actions somebody repeats by hand at about the same time, e.g. the light switched off about 22:30 on working days. This is computed on this host. The report goes straight to the chat, the language model does not get it. Locks, doors, gates, alarm, heating and water are never looked at. Nothing is switched and no rule is created. The report also shows which values set by a script somebody regularly changes afterwards.",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "habitsEnabled": {
+                    "type": "checkbox",
+                    "label": "Report about habits on request",
+                    "help": "Needs an enabled instance of ioBroker.recorder. Off: the agent does not evaluate habits.",
+                    "default": false,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "habitsExclude": {
+                    "type": "text",
+                    "label": "Not evaluated: rooms, devices, scripts",
+                    "help": "Separated by commas: parts of a room, a name, a state ID or a script name, e.g. \"nursery, hue.0.guest\".",
+                    "default": "",
+                    "newLine": true,
+                    "hidden": "!data.habitsEnabled",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "habitsSuggest": {
+                    "type": "checkbox",
+                    "label": "Suggest automations from the habits",
+                    "help": "About 18:00 pi-agent sends a suggestion with two buttons, checked against the past days, to the messenger chat (Telegram or MAX) in which \"what are my habits?\" was asked last: ask once after switching this on. Nothing is switched, no script is created or changed. A declined suggestion does not come again.",
+                    "default": false,
+                    "newLine": true,
+                    "hidden": "!data.habitsEnabled",
+                    "xs": 12,
+                    "sm": 8,
+                    "md": 8,
+                    "lg": 8,
+                    "xl": 8
+                },
+                "habitsPerWeek": {
+                    "type": "number",
+                    "label": "Suggestions per week, at most",
+                    "min": 1,
+                    "max": 7,
+                    "default": 1,
+                    "hidden": "!data.habitsEnabled || !data.habitsSuggest",
+                    "xs": 12,
+                    "sm": 4,
+                    "md": 4,
+                    "lg": 4,
+                    "xl": 4
+                },
                 "_limitsHeader": {
                     "type": "header",
                     "text": "Limits",

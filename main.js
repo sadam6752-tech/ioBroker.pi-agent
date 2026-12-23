@@ -56,6 +56,18 @@ const {
     newAdapters,
 } = require('./lib/updates');
 const { createSecurityCheck } = require('./lib/security');
+const { analyseHabits, habitsText, hasHabitTexts } = require('./lib/habits');
+const {
+    declinedText,
+    isDue: isSuggestionDue,
+    nextSuggestion,
+    parseButton,
+    perWeek,
+    readState: readSuggestions,
+    suggestionMessage,
+    suggestionsOf,
+    writeState: writeSuggestions,
+} = require('./lib/habit-suggestions');
 const {
     notifyText,
     isAlert,
@@ -257,6 +269,11 @@ const REMINDER_WORD = {
 
 /** At most this many pictures per "ask" (ioBroker.assistant sends up to 4) */
 const MAX_ASK_IMAGES = 4;
+/** Report about habits: longest wait for a day of the recorder, and the pause between two days. */
+const HABITS_TIMEOUT_MS = 60_000;
+const HABITS_PAUSE_MS = 200;
+/** When pi-agent looks for a suggestion from the habits, in the time zone of the house. */
+const SUGGEST_TIME = '18:00';
 
 /**
  * Largest picture, as base64 text (about 3.9 MB of image). Anthropic refuses more than 5 MB; a refused picture stays
@@ -351,8 +368,18 @@ class PiAgent extends utils.Adapter {
     constructor(options = {}) {
         super({ ...options, name: 'pi-agent' });
         this.on('ready', this.onReady.bind(this));
-        this.on('stateChange', this.onStateChange.bind(this));
-        this.on('message', this.onMessage.bind(this));
+        // these handlers are async: a rejection nobody catches would end the process
+        this.on('stateChange', (id, state) => this.background(this.onStateChange(id, state)));
+        this.on('message', obj => {
+            this.background(
+                this.onMessage(obj).catch(e => {
+                    if (obj?.callback) {
+                        this.sendTo(obj.from, obj.command, { error: e.message }, obj.callback); // nobody waits in vain
+                    }
+                    throw e;
+                }),
+            );
+        });
         this.on('unload', this.onUnload.bind(this));
         // one handler for all watched objects (system.ai, fullcalendar instances), registered once
         this.on('objectChange', this.onObjectChange.bind(this));
@@ -381,7 +408,7 @@ class PiAgent extends utils.Adapter {
         /** Confirmations by text in the conversations of sendTo callers (setting "textConfirmation"). */
         this.textConfirmations = new TextConfirmations(this);
         /** Photos sent to the bots, gathered with their caption (lib/photos.js). */
-        this.photos = new PhotoCollector(message => void this.onPhotoMessage(message), {
+        this.photos = new PhotoCollector(message => this.background(this.onPhotoMessage(message)), {
             setTimeout: (fn, ms) => this.setTimeout(fn, ms),
             /** @param {ioBroker.Timeout | undefined} timer handle of setTimeout */
             clearTimeout: timer => timer && this.clearTimeout(timer),
@@ -426,6 +453,8 @@ class PiAgent extends utils.Adapter {
         /** Timer of checkRecorder after a change of a recorder instance, and its delay (shorter in the tests). */
         this.recorderCheck = undefined;
         this.recorderCheckMs = 5000;
+        /** A report about habits is being computed (habitsReport). */
+        this.habitsRunning = false;
         /** How long a restarted instance may take to run again. */
         this.restartWaitMs = 45_000;
         /** Enabled instances of the scheduler adapter fullcalendar, e.g. ["fullcalendar.0"]. */
@@ -499,12 +528,29 @@ class PiAgent extends utils.Adapter {
         /** Next daily security check (a timer), and the one after an adapter was installed or updated. */
         this.securityTimer = undefined;
         this.securityAfterInstall = undefined;
+        /** Next look for a suggestion from the habits (a timer, scheduleSuggestions). */
+        this.suggestTimer = undefined;
         /** Wait after an adapter object changed before the check: installing writes it more than once. */
         this.securityAfterInstallMs = 10 * 60_000;
         /** Copies to the SFTP server, one after the other. */
         this.remoteQueue = Promise.resolve();
         this.readyPromise = new Promise(resolve => {
             this.markReady = resolve;
+        });
+    }
+
+    /**
+     * Let a task run without waiting for it; an error goes to the log instead of ending the process.
+     *
+     * @param {Promise<unknown>} task what runs
+     */
+    background(task) {
+        task.catch(e => {
+            if (this.stopping) {
+                this.log.debug(`Interrupted by the stop of the instance: ${e.message}`);
+            } else {
+                this.log.error(`Unexpected error: ${e.stack || e.message}`);
+            }
         });
     }
 
@@ -580,12 +626,15 @@ class PiAgent extends utils.Adapter {
             await this.reportSelfUpdate();
             await this.scheduleAutoBackup();
             this.scheduleSecurityCheck();
+            this.scheduleSuggestions();
             this.startBehaviourWatch();
+            // read before new requests are accepted: they write the same state
+            const cutOff = await this.loadPending();
             await this.setStateAsync('info.connection', { val: true, ack: true });
             this.markReady();
 
             // Requests that were cut off by a restart or a crash are picked up again with the same requestId.
-            await this.resumePending();
+            await this.resumePending(cutOff);
         } catch (e) {
             this.log.error(`Start failed: ${e.message}`);
             this.markReady();
@@ -953,6 +1002,10 @@ class PiAgent extends utils.Adapter {
                 compactsAfterAnswer: () => this.compactAt > 0,
                 historyInstance: () => this.historyInstance(),
                 recorder: () => this.recorderInstance || '',
+                habitsReport:
+                    this.config.habitsEnabled === true && this.recorderInstance
+                        ? (conversationId, language) => this.habitsReport(conversationId, language)
+                        : undefined,
                 restartList: this.restartList,
                 restartInstance: instance => this.restartInstance(instance),
                 memory: this.memory,
@@ -1085,6 +1138,23 @@ class PiAgent extends utils.Adapter {
         };
     }
 
+    /**
+     * The conversations of the chats; an unreadable state must not keep the instance from starting.
+     *
+     * @param {unknown} value state telegram.chats
+     * @returns {Record<string, string>} chat key -> conversation id
+     */
+    parseChats(value) {
+        try {
+            return Object(value ? JSON.parse(String(value)) : {});
+        } catch (e) {
+            this.log.warn(
+                `The state telegram.chats is not readable (${e.message}): every chat starts a new conversation`,
+            );
+            return {};
+        }
+    }
+
     /** Listen to the configured messenger instances, if any. */
     async startMessengers() {
         this.channels = new Map();
@@ -1106,7 +1176,7 @@ class PiAgent extends utils.Adapter {
         }
         // the chats of the admin tab live in the same map, so it is read even without a messenger
         const stored = await this.getStateAsync('telegram.chats');
-        const { chats, changed } = migrateChats(stored?.val ? JSON.parse(String(stored.val)) : {}, this.firstChannel());
+        const { chats, changed } = migrateChats(this.parseChats(stored?.val), this.firstChannel());
         this.chats = chats;
         if (changed) {
             await this.setStateAsync('telegram.chats', { val: JSON.stringify(this.chats), ack: true });
@@ -1997,7 +2067,13 @@ class PiAgent extends utils.Adapter {
             `Wake-up ${job.wakes} of at most ${MAX_WAKES_PER_DAY} today; ${job.until ? `the job runs until ${formatLocal(job.until, this.timeZone)}` : 'the job runs without an end'}.`,
         ].join(' ');
         // not awaited: the trigger must not wait for the model, and a question to confirm may take minutes
-        void this.process({ requestId: `job:${job.id}:${job.seq}`, content, target: { kind: 'job', chatId: job.id } });
+        this.background(
+            this.process({
+                requestId: `job:${job.id}:${job.seq}`,
+                content,
+                target: { kind: 'job', chatId: job.id },
+            }),
+        );
     }
 
     /**
@@ -2122,6 +2198,156 @@ class PiAgent extends utils.Adapter {
             this.log.debug(`No recorder instance: ${e.message}`);
             return '';
         }
+    }
+
+    /**
+     * The report about the habits of the people in the house (tool habits_report), sent straight to the chat of the
+     * conversation: it describes their daily routine, so neither the model nor the log gets any of it.
+     *
+     * @param {unknown} conversationId conversation that asked
+     * @param {string} language language of the question, e.g. "de"; without texts for it the one of the system
+     */
+    async habitsReport(conversationId, language) {
+        const job = this.jobs.byConversation(conversationId);
+        const targets = (job ? job.notify : [this.keyOfConversation(conversationId) || '']).filter(key => {
+            const instance = /^(state|voice:|sendTo:|$)/.test(key) ? '' : parseChatKey(key, '').instance;
+            return instance === ADMIN || this.channels.has(instance);
+        });
+        if (!targets.length) {
+            throw new Error(
+                'The report about habits is only sent to a messenger chat or the admin chat: the user should ask for it there',
+            );
+        }
+        const result = await this.computeHabits();
+        const systemLanguage = await this.systemLanguage();
+        const used = hasHabitTexts(language) ? language : systemLanguage;
+        const text = habitsText(result, used, this.timeZone);
+        for (const key of targets) {
+            await this.sendToTarget(key, text, text, 'Habits');
+        }
+        const chat = targets.find(key => this.channels.has(parseChatKey(key, '').instance));
+        if (chat && !job) {
+            // the suggestions go to the chat that asked last: a habit is told only where somebody wants to know it
+            try {
+                const dir = utils.getAbsoluteInstanceDataDir(this);
+                writeSuggestions(dir, { ...readSuggestions(dir), chat, language: used });
+            } catch (e) {
+                this.log.warn(`Habits: the chat for suggestions was not saved: ${e.message}`);
+            }
+        }
+    }
+
+    /**
+     * Read the last 30 days of the recorder and compute the habits; only the numbers go to the log.
+     *
+     * @returns {Promise<import('./lib/types').HabitsResult>} result of analyseHabits
+     */
+    async computeHabits() {
+        if (this.habitsRunning) {
+            throw new Error('A report about habits is being computed already');
+        }
+        this.habitsRunning = true;
+        try {
+            const system = (await this.getForeignObjectAsync('system.config').catch(() => null))?.common;
+            const latitude = Number(system?.latitude || NaN);
+            const longitude = Number(system?.longitude || NaN);
+            const result = await analyseHabits({
+                getEvents: message =>
+                    this.sendToAsync(this.recorderInstance, 'getEvents', message, { timeout: HABITS_TIMEOUT_MS }),
+                scriptSource: async id => String((await this.getForeignObjectAsync(id))?.common?.source || ''),
+                adapterType: async name =>
+                    String((await this.getForeignObjectAsync(`system.adapter.${name}`))?.common?.type || ''),
+                zone: this.timeZone,
+                place: Number.isFinite(latitude) && Number.isFinite(longitude) ? { latitude, longitude } : undefined,
+                exclude: this.config.habitsExclude,
+                // the recorder reads its database synchronously: leave it time for its own work
+                pause: () => new Promise(resolve => this.setTimeout(() => resolve(undefined), HABITS_PAUSE_MS)),
+            });
+            const habits = result.habits.filter(h => !h.timer).length;
+            this.log.info(
+                `Habits: ${result.events} changes read, ${habits} habits and ${result.corrections.length} corrections found`,
+            );
+            return result;
+        } finally {
+            this.habitsRunning = false;
+        }
+    }
+
+    /** Plan the next look for a suggestion (setting `habitsSuggest`), once a day in the early evening. */
+    scheduleSuggestions() {
+        this.clearTimeout(this.suggestTimer);
+        this.suggestTimer = undefined;
+        if (this.config.habitsEnabled !== true || this.config.habitsSuggest !== true || this.stopping) {
+            return;
+        }
+        this.suggestTimer = this.setTimeout(
+            () => {
+                this.suggestTimer = undefined;
+                this.background(this.suggestHabit().finally(() => this.scheduleSuggestions()));
+            },
+            parseLocalTime(SUGGEST_TIME, this.timeZone) - Date.now(),
+        );
+    }
+
+    /** Send at most one suggestion from the habits, when one is due; the language model takes no part in it. */
+    async suggestHabit() {
+        if (this.stopping) {
+            return;
+        }
+        const dir = utils.getAbsoluteInstanceDataDir(this);
+        try {
+            const state = readSuggestions(dir);
+            const { instance, chatId } = parseChatKey(state.chat, '');
+            const driver = this.channels.get(instance)?.driver;
+            if (!this.recorderInstance || !driver) {
+                this.log.info(
+                    `Habits: no suggestion, ${this.recorderInstance ? 'ask "what are my habits?" in a messenger chat first: suggestions go to that chat' : 'no ioBroker.recorder is running'}`,
+                );
+                return;
+            }
+            if (!isSuggestionDue(state, perWeek(this.config.habitsPerWeek), Date.now())) {
+                return;
+            }
+            const next = nextSuggestion(suggestionsOf(await this.computeHabits()), state, Date.now());
+            if (this.stopping) {
+                return;
+            }
+            // read again: somebody may have pressed a button of an older suggestion meanwhile
+            const current = readSuggestions(dir);
+            current.lastRun = Date.now();
+            if (next) {
+                const { text, buttons, yes } = suggestionMessage(next, state.language);
+                const times = (current.sent[next.id]?.times || 0) + 1;
+                current.sent[next.id] = { at: Date.now(), times, keys: next.keys, yes };
+                driver.sendButtons(instance, chatId, text, buttons);
+            }
+            writeSuggestions(dir, current);
+            this.log.info(`Habits: ${next ? 'one suggestion sent' : 'nothing new to suggest'}`);
+        } catch (e) {
+            this.log.warn(`Habits: no suggestion: ${e.message}`);
+        }
+    }
+
+    /**
+     * A button of a suggestion was pressed. The answer can be changed by pressing the other one.
+     *
+     * @param {string} instance messenger instance
+     * @param {{ chatId: string, sender: { userId?: unknown } }} request request of the button
+     * @param {{ id: string, answer: 'yes' | 'no' }} press the pressed button
+     */
+    async answerSuggestion(instance, request, { id, answer }) {
+        const { driver } = this.channels.get(instance);
+        driver.answerButton(instance, request, answer === 'yes' ? '👍' : '🚫');
+        const dir = utils.getAbsoluteInstanceDataDir(this);
+        const state = readSuggestions(dir);
+        const entry = state.sent[id];
+        if (!entry || state.chat !== chatKey(instance, request.chatId)) {
+            return; // an outdated button
+        }
+        entry.answer = answer;
+        writeSuggestions(dir, state);
+        this.log.info(`Habits: a suggestion was ${answer === 'yes' ? 'welcome' : 'declined'}`);
+        driver.send(instance, request.chatId, answer === 'yes' ? entry.yes : declinedText(state.language));
     }
 
     /** @returns {Promise<string>} configured history instance, else the system default, else "" */
@@ -2410,7 +2636,7 @@ class PiAgent extends utils.Adapter {
             return;
         }
         this.log.debug(`Next automatic backup in ${Math.round(delay / 60_000)} min`);
-        this.backupTimer = this.setTimeout(() => void this.runAutoBackup(), delay);
+        this.backupTimer = this.setTimeout(() => this.background(this.runAutoBackup()), delay);
     }
 
     /**
@@ -2457,7 +2683,7 @@ class PiAgent extends utils.Adapter {
         this.log.debug(`Next security check ${formatLocal(at, this.timeZone)}`);
         this.securityTimer = this.setTimeout(() => {
             this.securityTimer = undefined;
-            void this.runSecurityCheck('daily').finally(() => this.scheduleSecurityCheck());
+            this.background(this.runSecurityCheck('daily').finally(() => this.scheduleSecurityCheck()));
         }, at - Date.now());
     }
 
@@ -2612,7 +2838,7 @@ class PiAgent extends utils.Adapter {
         } catch (e) {
             this.log.warn(`Automatic backup failed: ${e.message} — next attempt in one hour`);
             if (!this.stopping) {
-                this.backupTimer = this.setTimeout(() => void this.runAutoBackup(), 3_600_000);
+                this.backupTimer = this.setTimeout(() => this.background(this.runAutoBackup()), 3_600_000);
             }
             return;
         }
@@ -2974,7 +3200,7 @@ class PiAgent extends utils.Adapter {
             this.helpRegistry.onObject(id, changed);
         }
         if (String(id).startsWith('system.adapter.fullcalendar.')) {
-            void this.refreshSchedulers();
+            this.background(this.refreshSchedulers());
             return;
         }
         if (/^system\.adapter\.[^.]+$/.test(String(id)) && changed?.type === 'adapter' && this.securityTimer) {
@@ -2982,13 +3208,13 @@ class PiAgent extends utils.Adapter {
             this.clearTimeout(this.securityAfterInstall);
             this.securityAfterInstall = this.setTimeout(() => {
                 this.securityAfterInstall = undefined;
-                void this.runSecurityCheck('after install');
+                this.background(this.runSecurityCheck('after install'));
             }, this.securityAfterInstallMs);
         }
         if (/^system\.adapter\.recorder\.\d+$/.test(String(id))) {
             // installing writes the object more than once: look once things have settled
             this.clearTimeout(this.recorderCheck);
-            this.recorderCheck = this.setTimeout(() => void this.checkRecorder(), this.recorderCheckMs);
+            this.recorderCheck = this.setTimeout(() => this.background(this.checkRecorder()), this.recorderCheckMs);
         }
     }
 
@@ -3018,9 +3244,11 @@ class PiAgent extends utils.Adapter {
             this.log.debug(`Cannot watch the restarts of the instances: ${e.message}`);
         }
         // in the background: an instance may take up to 10 s to answer
-        void this.helpRegistry.start().then(count => {
-            this.log.debug(`${count} instance(s) describe themselves`);
-        });
+        this.background(
+            this.helpRegistry.start().then(count => {
+                this.log.debug(`${count} instance(s) describe themselves`);
+            }),
+        );
     }
 
     /** Keep the list of fullcalendar instances current when one is installed, removed, switched on or off. */
@@ -3419,7 +3647,12 @@ class PiAgent extends utils.Adapter {
         await this.setStateAsync('chat.answer', { val: text, ack: true });
     }
 
-    async resumePending() {
+    /**
+     * The requests a restart or a crash cut off (state chat.pending); they are the pending list from now on.
+     *
+     * @returns {Promise<ReturnType<typeof parsePending>>} requests to continue
+     */
+    async loadPending() {
         const stored = await this.getStateAsync('chat.pending');
         let entries;
         try {
@@ -3427,9 +3660,14 @@ class PiAgent extends utils.Adapter {
         } catch (e) {
             this.log.warn(`Pending requests could not be read and are dropped: ${e.message}`);
             await this.setStateAsync('chat.pending', { val: '', ack: true });
-            return;
+            return [];
         }
         this.pending = entries;
+        return entries;
+    }
+
+    /** @param {ReturnType<typeof parsePending>} entries requests of loadPending */
+    async resumePending(entries) {
         for (const entry of entries) {
             if (entry.target.kind === 'chat') {
                 // entries of 0.0.5 and earlier have no instance: they came from the only one
@@ -3504,6 +3742,11 @@ class PiAgent extends utils.Adapter {
         if (!this.senderAllowed(instance, driver, allowed, request)) {
             return;
         }
+        const press = parseButton(text);
+        if (press) {
+            await this.answerSuggestion(instance, request, press);
+            return;
+        }
         if (driver.takeButton(instance, request)) {
             return; // a button of a confirmation, not a message for the model
         }
@@ -3561,8 +3804,10 @@ class PiAgent extends utils.Adapter {
             this.adminChat.setError(user, null);
             this.adminRunning.add(user);
             const requestId = `admin-${crypto.randomBytes(8).toString('hex')}`;
-            void this.process({ requestId, content: text, target: { kind: 'admin', chatId: user } }).finally(() =>
-                this.adminRunning.delete(user),
+            this.background(
+                this.process({ requestId, content: text, target: { kind: 'admin', chatId: user } }).finally(() =>
+                    this.adminRunning.delete(user),
+                ),
             );
             return { accepted: true };
         }
@@ -4046,7 +4291,9 @@ class PiAgent extends utils.Adapter {
         this.clearTimeout(this.backupTimer);
         this.clearTimeout(this.securityTimer);
         this.clearTimeout(this.securityAfterInstall);
+        this.clearTimeout(this.suggestTimer);
         this.clearTimeout(this.behaviourTimer);
+        this.clearTimeout(this.recorderCheck);
         if (this.behaviourInterval) {
             this.clearInterval(this.behaviourInterval);
         }

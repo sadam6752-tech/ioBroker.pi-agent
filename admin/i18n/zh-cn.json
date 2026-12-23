@@ -146,5 +146,14 @@
 	"Security check on": "启用安全检查",
 	"Off: the agent has no security tools (check, closer look, accepted findings), and there is no daily check and no watch of ports, connections and CPU. Nothing is sent to osv.dev.": "关闭：代理没有安全工具（检查、详细查看、已接受的发现），也没有每日检查和对端口、连接和 CPU 的监视。不会向 osv.dev 发送任何内容。",
 	"Messages in the language of the chat": "以聊天语言发送消息",
-	"Off: the messages of the check are in the language of the system. On: in the language of each chat, the one chosen with \"ru\", \"de\", … for voice messages, else the language of its last messages (English, German or Russian; others get the language of the system).": "关闭：检查的消息使用系统语言。开启：使用每个聊天的语言，即为语音消息用 \"ru\"、\"de\"… 选择的语言，否则为其最近消息的语言（英语、德语或俄语；其他语言使用系统语言）。"
+	"Off: the messages of the check are in the language of the system. On: in the language of each chat, the one chosen with \"ru\", \"de\", … for voice messages, else the language of its last messages (English, German or Russian; others get the language of the system).": "关闭：检查的消息使用系统语言。开启：使用每个聊天的语言，即为语音消息用 \"ru\"、\"de\"… 选择的语言，否则为其最近消息的语言（英语、德语或俄语；其他语言使用系统语言）。",
+	"Habits (ioBroker.recorder)": "习惯 (ioBroker.recorder)",
+	"Ask the agent in a messenger or in the admin chat \"what are my habits?\": it searches the last 30 days of ioBroker.recorder for actions somebody repeats by hand at about the same time, e.g. the light switched off about 22:30 on working days. This is computed on this host. The report goes straight to the chat, the language model does not get it. Locks, doors, gates, alarm, heating and water are never looked at. Nothing is switched and no rule is created. The report also shows which values set by a script somebody regularly changes afterwards.": "在即时通讯或 admin 聊天中问代理“我有哪些习惯？”：它会在 ioBroker.recorder 最近 30 天的记录中查找有人在大致相同时间手动重复的操作，例如工作日约 22:30 关灯。计算在本主机上进行。报告直接发送到聊天，语言模型不会收到。门锁、门、大门、报警、供暖和水从不分析。不会切换任何设备，也不会创建规则。报告还会显示哪些由脚本设置的值之后经常被人手动更改。",
+	"Report about habits on request": "按需生成习惯报告",
+	"Needs an enabled instance of ioBroker.recorder. Off: the agent does not evaluate habits.": "需要已启用的 ioBroker.recorder 实例。关闭：代理不分析习惯。",
+	"Suggest automations from the habits": "根据习惯提出自动化建议",
+	"About 18:00 pi-agent sends a suggestion with two buttons, checked against the past days, to the messenger chat (Telegram or MAX) in which \"what are my habits?\" was asked last: ask once after switching this on. Nothing is switched, no script is created or changed. A declined suggestion does not come again.": "大约 18:00，pi-agent 会将一条经过往日数据核对、带两个按钮的建议发送到最近一次询问“我有哪些习惯？”的即时通讯聊天（Telegram 或 MAX）：启用后请先询问一次。不会切换任何设备，也不会创建或更改脚本。被拒绝的建议不会再次出现。",
+	"Suggestions per week, at most": "每周建议数量上限",
+	"Not evaluated: rooms, devices, scripts": "不分析：房间、设备、脚本",
+	"Separated by commas: parts of a room, a name, a state ID or a script name, e.g. \"nursery, hue.0.guest\".": "用逗号分隔：房间名、名称、状态 ID 或脚本名的一部分，例如“儿童房, hue.0.guest”。"
 }

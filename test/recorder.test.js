@@ -74,6 +74,11 @@ test('rows: value with text or unit, who with user and sender, anomaly state', (
         who: 'user (admin, admin.0)',
         id: 'hm.0.light',
     });
+    assert.equal(
+        recorder.whoOf({ src: 'script', from: 'system.adapter.javascript.0', c: 'script.js.common.Evening' }),
+        'script (script.js.common.Evening)',
+        'a script is named',
+    );
     assert.equal(recorder.valueOf({ val: 21.5, unit: '°C' }), '21.5 °C');
     assert.equal(recorder.valueOf({ val: false }), false);
     const s = recorder.snapshotRow({ id: 'x.0.t', name: null, room: null, val: 20, unit: '°C', lc: null }, ZONE);

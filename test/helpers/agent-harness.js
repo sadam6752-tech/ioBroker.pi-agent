@@ -201,10 +201,11 @@ function fakeAdapterCore(hooks) {
  * @param {object} [options.seed] initial { states, objects } of the fake database
  * @param {Array} options.responses faux responses (messages or factories) for this instance
  * @param {object} [options.hooks] hooks of the fake adapter
+ * @param {(agent: object) => void} [options.onCreated] called before the start, e.g. for a request that comes early
  * @returns {Promise<{ agent: object, adapter: object, db: FakeDb, faux: object, providerCalls: Array }>} running
  *   instance; providerCalls are the arguments of each createModelsWithKey (provider, key, options)
  */
-async function startAgent({ dataDir, config = {}, seed, responses, hooks = {}, version }) {
+async function startAgent({ dataDir, config = {}, seed, responses, hooks = {}, version, onCreated }) {
     const fauxModule = await import('@earendil-works/pi-ai/providers/faux');
     const { createModels } = await import('@earendil-works/pi-ai/models');
     const faux = fauxModule.fauxProvider({ provider: 'faux' });
@@ -241,6 +242,7 @@ async function startAgent({ dataDir, config = {}, seed, responses, hooks = {}, v
             config: { provider: 'faux', modelId: '', apiKey: 'test', writeAllow: '', dryRun: true, ...config },
         });
         agent.emit('ready');
+        onCreated?.(agent);
         await agent.readyPromise;
         return { agent, adapter: agent, db, faux, providerCalls };
     } finally {

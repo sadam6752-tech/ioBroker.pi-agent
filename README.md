@@ -651,7 +651,44 @@ is enabled at the start of pi-agent, the agent gets four tools that only read:
   `sockets`, `media`, `weather`, `energy`).
 - They need no write permission and no confirmation. Motion and presence are only there when they are enabled in the
   recorder; a profile for `usual_value` is learned after 14 days.
-- An instance installed later is used after a restart of pi-agent.
+- When the recorder is installed, switched on or off, or removed later, pi-agent restarts itself once and gains or
+  loses these tools.
+
+### Habits
+
+Tab "General", block "Habits": with "Report about habits on request" (off by default) the question "What are my habits?"
+in a messenger or the admin chat gives a report of what somebody switches by hand at about the same time on at least half
+of the days, e.g. "Monday to Friday, about 22:30: living room light → off", with the number of days, on how many a rule
+would have been wrong, and whether it was an app, voice, a switch or a button.
+
+- The habits are computed on the host of pi-agent from the last 30 days of the recorder. The report goes straight to the
+  chat (with Telegram or MAX through their servers); the language model does not get it.
+- A script that only passes on the press of a button counts as a button; the report names these scripts. All other
+  scripts count as automation.
+- A switch at the device is only counted for adapters of devices (their type in ioBroker, e.g. lighting or hardware);
+  a backup or a calendar changes its own states by schedule. What happens to the minute every time is a timer: it is
+  named at the end of the report, not counted as a habit. A direct link between devices still looks like a switch.
+- "Corrected after a script": what somebody changes within two hours after a script has set it, on at least three days
+  and 30 % of the days of the script, e.g. "Blinds.Morning sets 25, afterwards usually changed to 43, on 16 of 30 days,
+  usually after 40 min". When only the device reported it, it may also be a device that does not carry out the command.
+- Motion and presence sensors are no actions, nor is a command the device did not take over, so that it reports its old
+  value again.
+- Locks, doors, gates, alarm, heating, water, pumps, the car charger and the sauna are never looked at; more can be
+  excluded in the settings.
+- Nothing is switched and no rule is created.
+
+"Suggest automations from the habits" (off by default, needs the report to be on): about 18:00 pi-agent sends one
+suggestion with two buttons, at most as often per week as set next to it (1 to 7).
+
+- It goes to the messenger chat (Telegram or MAX) in which "What are my habits?" was asked last. So ask once after
+  switching it on; the admin chat gets no suggestions.
+- Only what is clear enough is suggested: a rule that would have been right on at least 60 % of the past days, or a
+  value for a script that would have been about right on at least half of its days. The message has these numbers.
+- "Good idea" tells how to get there: the sentence for the agent that has it write a script, or the value to change in
+  the script. pi-agent creates and changes nothing by itself, and the language model learns of the habit only when you
+  write that sentence.
+- "Do not suggest": it does not come again. A suggestion without an answer comes once more after a month. This is kept
+  in `habits-state.json` in the data folder of the instance; without the file pi-agent starts anew.
 
 ## Documentation search (RAG)
 
@@ -764,6 +801,17 @@ the last copy.
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### **WORK IN PROGRESS**
+
+- (sadam6752-tech) New, off by default: "What are my habits?" in a messenger or the admin chat sends a report of what is switched by hand at about the same time on most days, and of the values of scripts you regularly correct, computed from ioBroker.recorder on your host, without the language model
+- (sadam6752-tech) New, off by default: suggestions from the habits in the messenger, with a check against the past days, two buttons and a limit per week; nothing is switched or created
+- (sadam6752-tech) Fixed: a request that arrived while the instance started was not continued when the instance was restarted again before the answer
+- (sadam6752-tech) Fixed: "on", "1" or "yes" for a switch was written as `false`; an unclear value is now refused
+- (sadam6752-tech) Fixed: a job with an interval started its interval anew at every restart before its first run
+- (sadam6752-tech) Security check: a second change of the same package is reported again, also after the first one was accepted; a check without network or while npm installs something no longer forgets what was seen and accepted. Accepted "changed files" findings are shown once more after the update
+- (sadam6752-tech) An unexpected error in the background goes to the log instead of stopping the instance; an unreadable `telegram.chats` no longer prevents the start
+- (sadam6752-tech) `house_events` names the script that switched something
 
 ### 0.15.6 (2026-12-22)
 

@@ -215,3 +215,66 @@ test('a "supportedMessages" with a true value is left alone', async () => {
     assert.deepEqual(db.objects[instanceId].common.supportedMessages, { custom: true });
     await stopAgent(agent);
 });
+
+test('a request that comes while the instance starts is kept for a restart next to the one cut off before', async () => {
+    const f = await faux();
+    const seen = [];
+    let starting;
+    let kept = '';
+    const answer = text => context => {
+        kept ||= JSON.stringify(starting.pending);
+        const asked = JSON.stringify(context.messages.filter(m => m.role === 'user').at(-1));
+        seen.push(asked.includes('old question') ? 'old' : asked.includes('new question') ? 'new' : asked);
+        return f.fauxAssistantMessage(text);
+    };
+    const cutOff = [{ requestId: 'state-1', content: 'old question', target: { kind: 'state' } }];
+    const { agent, db } = await startAgent({
+        dataDir: tmp(),
+        seed: {
+            objects: {},
+            states: { [`${NAMESPACE}.chat.pending`]: { val: JSON.stringify(cutOff), ack: true, ts: 1 } },
+        },
+        responses: [answer('one'), answer('two'), answer('three')],
+        onCreated: early => {
+            starting = early;
+            early.emit('message', {
+                command: 'ask',
+                message: { text: 'new question' },
+                from: 'javascript.0',
+                callback: 'cb',
+            });
+        },
+    });
+    await waitFor(() => seen.length >= 2 && state(db, 'chat.pending').val === '', 'both requests to finish');
+    await stopAgent(agent);
+    assert.match(kept, /old question/);
+    assert.match(kept, /new question/, 'both are in the list for the next start');
+    assert.deepEqual(seen.sort(), ['new', 'old'], 'each one once');
+    assert.equal(agent.sent.filter(s => s[1] === 'ask').length, 1);
+});
+
+test('an unexpected error in a handler goes to the log, and a waiting caller gets an answer', async () => {
+    const { agent } = await startAgent({ dataDir: tmp(), responses: [] });
+    agent.onStateChange = async () => {
+        throw new Error('broken state');
+    };
+    agent.onMessage = async () => {
+        throw new Error('broken message');
+    };
+    agent.emit('stateChange', 'x.0.y', { val: 1, ack: true });
+    agent.emit('message', { command: 'ask', message: {}, from: 'javascript.0', callback: 'cb' });
+    await waitFor(() => agent.logs.filter(([lvl]) => lvl === 'error').length === 2, 'both errors in the log');
+    assert.deepEqual(agent.sent, [['javascript.0', 'ask', { error: 'broken message' }, 'cb']]);
+    await stopAgent(agent);
+});
+
+test('an unreadable list of chats does not keep the instance from starting', async () => {
+    const { agent, db } = await startAgent({
+        dataDir: tmp(),
+        seed: { objects: {}, states: { [`${NAMESPACE}.telegram.chats`]: { val: '{"100":', ack: true, ts: 1 } } },
+        responses: [],
+    });
+    assert.equal(state(db, 'info.connection').val, true);
+    assert.ok(agent.logs.some(([lvl, m]) => lvl === 'warn' && m.includes('telegram.chats')));
+    await stopAgent(agent);
+});

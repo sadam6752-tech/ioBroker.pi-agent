@@ -53,14 +53,20 @@ declare global {
             allowUpdates: boolean;
             securityEnabled: boolean;
             securityOsv: boolean;
-            /** Daily security check since 0.16.0 (tab "Security"). */
+            /** Daily security check since 0.15.0 (tab "Security"). */
             securityDaily: boolean;
             securityTime: string;
             securityNotifyAdmin: boolean;
             securityNotifyMessenger: boolean;
             securityChatLanguage: boolean;
-            /** Ports, connections and CPU for the security check since 0.16.0 (tab "Security"). */
+            /** Ports, connections and CPU for the security check since 0.15.1 (tab "Security"). */
             securityBehaviour: boolean;
+            /** Report about habits from ioBroker.recorder (tool habits_report, tab "General"). */
+            habitsEnabled: boolean;
+            habitsExclude: string;
+            /** Suggestions from the habits, with buttons (lib/habit-suggestions.js). */
+            habitsSuggest: boolean;
+            habitsPerWeek: number;
             /** Confirmations by text in the conversations of sendTo callers since 0.7.2 (tab "Write permissions"). */
             textConfirmation: boolean;
             /** Temperatures, percentages and wind as whole numbers for callers that speak the answers (0.10.3). */

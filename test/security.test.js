@@ -351,7 +351,7 @@ test('an adapter without an enabled instance on this host is marked (off), and s
 });
 
 /** A second check on the same root and data directory, as after a restart or a day later. */
-function again(first, adapterOptions, lock) {
+function again(first, adapterOptions, lock, netOptions) {
     if (lock) {
         fs.writeFileSync(path.join(first.root, 'package-lock.json'), JSON.stringify(lock));
     }
@@ -359,8 +359,8 @@ function again(first, adapterOptions, lock) {
         rootDir: first.root,
         dataDir: () => first.data,
         osv: () => true,
-        fetchImpl: fakeNet().fetchImpl,
-        now: () => NOW + 3_600_000,
+        fetchImpl: fakeNet(netOptions).fetchImpl,
+        now: () => NOW + (netOptions ? 3 * 86_400_000 : 3_600_000),
         timeZone: () => 'Europe/Berlin',
         processInfo: { version: 'v24.11.0', uid: 1000 },
     });
@@ -396,6 +396,54 @@ test('stage 2: a code file changed without a new version is high, reported until
     fs.writeFileSync(file, 'module.exports = 1;');
     const restored = await again(first).run('quick');
     assert.equal(restored.findings.filter(f => f.kind === 'changed files').length, 0);
+});
+
+test('a second change of the same package is a new finding, also after the first one was accepted', async () => {
+    const first = setup();
+    const file = path.join(first.root, 'node_modules', 'iobroker.telegram', 'main.js');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, 'module.exports = 1;');
+    await first.check.run('quick');
+    fs.writeFileSync(file, 'module.exports = "my patch";');
+    const changed = (await again(first).run('quick')).findings.find(f => f.kind === 'changed files');
+    acceptFinding(first.data, changed.key, { now: NOW });
+    fs.writeFileSync(file, 'module.exports = "somebody else";');
+    const later = (await again(first).run('quick')).findings.filter(f => f.kind === 'changed files');
+    assert.deepEqual(
+        later.map(f => f.new),
+        [true],
+    );
+});
+
+test('a part that could not be checked keeps what was seen and accepted', async () => {
+    const lockFile = first => path.join(first.root, 'package-lock.json');
+    const first = setup({ scripts: [['script.js.a', 'exec("ls")']] });
+    const scripts = { scripts: [['script.js.a', 'exec("ls")']] };
+    const file = path.join(first.root, 'node_modules', 'iobroker.telegram', 'main.js');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, 'module.exports = 1;');
+    const base = await first.check.run('full');
+    const vulnerable = base.findings.find(f => f.kind === 'vulnerable package');
+    acceptFinding(first.data, vulnerable.key, { now: NOW });
+
+    const offline = await again(first, scripts, undefined, { osvDown: true }).run('full');
+    assert.ok(offline.notChecked.some(n => n.startsWith('OSV')));
+    const online = await again(first, scripts).run('full');
+    assert.equal(online.newFindings, 0, 'the known malicious package is not new after a check without OSV');
+    assert.equal(online.accepted, 1, 'the accepted one stays accepted');
+
+    // npm writes package-lock.json while an adapter is installed
+    fs.writeFileSync(lockFile(first), '{ "packages": ');
+    const broken = await again(first, scripts).run('full');
+    assert.ok(broken.notChecked.some(n => n.startsWith('packages')));
+    fs.writeFileSync(file, 'module.exports = 2;');
+    const after = await again(first, scripts, LOCK).run('full');
+    assert.deepEqual(
+        after.findings.filter(f => f.new).map(f => f.kind),
+        ['changed files'],
+        'the baseline of the files is still there',
+    );
+    assert.equal(after.accepted, 1);
 });
 
 test('accepted findings: left out of findings, counts and messages until they change; malicious ones stay', async () => {

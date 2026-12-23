@@ -85,6 +85,8 @@ export interface Policy {
     historyInstance?: () => Promise<string>;
     /** Instance of ioBroker.recorder found at the start, e.g. "recorder.0", or "": its tools exist only with one. */
     recorder?: () => string;
+    /** Send the report about habits to the chat of the conversation; the model never sees it (lib/habits.js). */
+    habitsReport?: (conversationId: unknown, language: string) => Promise<void>;
     /** Instances with "Restart allowed", e.g. "telegram.0". */
     restartList?: string[];
     /** Restart an instance and wait until it runs again; resolves to a text for the model. */
@@ -338,4 +340,206 @@ export interface OsvRecord {
     severity?: unknown;
     /** [{ package: { name }, ranges: [{ events: [{ introduced }, { fixed }] }] }] */
     affected?: unknown;
+}
+
+/** A change as ioBroker.recorder answers it to getEvents (lib/habits.js). */
+export interface RecorderEvent {
+    /** instant (ms) */
+    ts: number;
+    /** state id */
+    id: string;
+    /** name of the state */
+    name?: string | null;
+    /** room, empty without one */
+    room?: string | null;
+    /** role of the state */
+    role?: string | null;
+    /** value */
+    val: unknown;
+    /** confirmation or measurement instead of a command */
+    ack?: boolean;
+    /** sender, e.g. "system.adapter.vis-2.0" */
+    from?: string;
+    /** user, script, adapter or system */
+    src?: string;
+    /** The script of a change by javascript. */
+    c?: string;
+}
+
+/** What somebody or something did with a state. */
+export interface HabitAction {
+    /** instant (ms) */
+    ts: number;
+    /** state id */
+    id: string;
+    /** name of the state */
+    name: string;
+    /** room, empty without one */
+    room: string;
+    /** "on", "off", a level in steps of ten, or a text */
+    val: string;
+    /** the number itself; undefined for other values */
+    raw?: number;
+    /** People: app, voice, switch (at the device), button (passed on by a script); auto: scripts; other: adapters */
+    how: string;
+    /** the script, empty without one */
+    script: string;
+}
+
+/** The actions of a period, sorted by who did them. */
+export interface CollectedActions {
+    /** oldest first */
+    actions: HabitAction[];
+    /** The values over time per state id. */
+    history: Map<string, Array<{ ts: number; val: string }>>;
+    /** Number of actions per kind; echo: changes that only follow another one. */
+    counts: Record<string, number>;
+    /** Scripts met that only pass on buttons. */
+    buttons: string[];
+}
+
+/** One way to describe a repeated action: kind of days and time by the clock or the sun. */
+export interface HabitTime {
+    /** all, workdays or weekend */
+    kind: string;
+    /** clock, sunset or sunrise */
+    base: string;
+    /** Minutes since 04:00, or from sunset or sunrise. */
+    at: number;
+    /** the days it happened */
+    daySet: Set<number>;
+    /** mean deviation in minutes */
+    spread: number;
+    /** greatest deviation in seconds */
+    seconds: number;
+    /** On so many days somebody did it, on so many it was so already, on so many a rule would have been wrong. */
+    hits: number;
+    /** days on which it was so already */
+    already: number;
+    /** days on which a rule would have been wrong */
+    wrong: number;
+    /** days looked at */
+    days: number;
+    /** hits / days */
+    rate: number;
+}
+
+/** What somebody repeats at the same time. */
+export interface Habit {
+    /** all, workdays or weekend */
+    kind: string;
+    /** clock, sunset or sunrise */
+    base: string;
+    /** minutes since 04:00, or from sunset or sunrise */
+    at: number;
+    /** Minutes since 04:00. */
+    minute: number;
+    /** The time lies at sunset or sunrise, and the period is too short to tell them apart. */
+    nearSun: string;
+    /** To the minute every time: a timer, not a person; only named at the end of the report. */
+    timer: boolean;
+    /** days on which somebody did it */
+    hits: number;
+    /** days on which it was so already */
+    already: number;
+    /** days on which a rule would have been wrong */
+    wrong: number;
+    /** days looked at */
+    days: number;
+    /** who did it, see HabitAction */
+    how: string[];
+    /** the states set together */
+    items: Array<{ id: string; name: string; room: string; val: string }>;
+    /** the days it happened */
+    daySet?: Set<number>;
+}
+
+/** Somebody regularly changes what a script has set. */
+export interface HabitCorrection {
+    /** state id */
+    id: string;
+    /** name of the state */
+    name: string;
+    /** room, empty without one */
+    room: string;
+    /** the script, empty without one */
+    script: string;
+    /** value the script set */
+    auto: string;
+    /** value */
+    val: string;
+    /** who did it, see HabitAction; the most frequent first */
+    how: string[];
+    /** usual time after the script (minutes) */
+    after: number;
+    /** days on which somebody did it */
+    hits: number;
+    /** of these, days with about the value in "val" */
+    near: number;
+    /** days looked at */
+    days: number;
+}
+
+/** Words of the report in one language (habitTexts). */
+export interface HabitWords {
+    /** "on", "off" or a level in this language */
+    value: (val: string) => string;
+    /** name with its room, or with the id without one */
+    label: (row: { id: string; name: string; room: string }) => string;
+    /** name of the script without "script.js." */
+    script: (id: string) => string;
+    /** e.g. "Every day, about 16:26" */
+    when: (habit: Habit) => string;
+    /** e.g. "Lamp (Office) → on" */
+    item: (item: { id: string; name: string; room: string; val: string }) => string;
+    /** three lines: what, how often, by whom */
+    correction: (row: HabitCorrection) => string[];
+}
+
+/** One thing pi-agent may suggest (lib/habit-suggestions.js); either a habit or a correction. */
+export interface Suggestion {
+    /** short id, in the data of the buttons */
+    id: string;
+    /** what it is about, one per state, the same in every run */
+    keys: string[];
+    /** share of the days on which it would have been right */
+    right: number;
+    /** only the device reported it */
+    unsure: boolean;
+    /** the habit */
+    habit?: Habit;
+    /** or the correction of a script */
+    correction?: HabitCorrection;
+}
+
+/** What was suggested (habits-state.json). */
+export interface SuggestionState {
+    /** version of the format */
+    v: number;
+    /** the chat that last asked for the report, e.g. "telegram.0/12345" */
+    chat: string;
+    /** language of that report */
+    language: string;
+    /** last time the habits were computed for a suggestion (ms) */
+    lastRun: number;
+    /** per id of a suggestion */
+    sent: Record<string, { at: number; times: number; keys: string[]; answer?: 'yes' | 'no'; yes: string }>;
+}
+
+/** The result of analyseHabits. */
+export interface HabitsResult {
+    /** first change (ms) */
+    start: number;
+    /** end of the period (ms) */
+    end: number;
+    /** changes read */
+    events: number;
+    /** the most reliable first */
+    habits: Habit[];
+    /** the most frequent first */
+    corrections: HabitCorrection[];
+    /** actions per kind */
+    counts: Record<string, number>;
+    /** scripts that only pass on buttons */
+    buttons: string[];
 }

@@ -428,3 +428,18 @@ test('unlimited: a report every morning without an end; a job with a state trigg
     assert.equal(again.agent.jobs.list()[0].until, null);
     await stopAgent(again.agent);
 });
+
+test('the first run of an interval is stored at once: a restart before it does not start the interval anew', async () => {
+    const f = await faux();
+    const dataDir = tmp();
+    const job = { name: 'Daily look', task: 'Look at the heater.', triggers: [{ kind: 'interval', minutes: 1440 }] };
+    const nextOf = db => JSON.parse(db.states[`${NAMESPACE}.scheduled.jobs`].val)[0]?.triggers[0].next;
+    const first = await startAgent({ dataDir, seed: SEED(), responses: turn(f, 'create_job', job) });
+    await ask(first.agent, 'look at the heater every day');
+    const planned = nextOf(first.db);
+    assert.ok(planned > Date.now() + 1430 * 60_000, `planned: ${planned}`);
+    await stopAgent(first.agent);
+    const second = await startAgent({ dataDir, responses: [] });
+    assert.equal(nextOf(second.db), planned);
+    await stopAgent(second.agent);
+});
