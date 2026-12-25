@@ -166,6 +166,36 @@ test('a job asks before every write, also without "Confirmation required"', asyn
     await stopAgent(agent);
 });
 
+test('"In jobs without confirmation": a job that only speaks writes the state; "Confirmation required" comes first', async () => {
+    const run = async writeRules => {
+        const f = await faux();
+        const started = await startAgent({
+            dataDir: tmp(),
+            config: { dryRun: false, writeRules: [{ scope: 'assistant.0.tts', write: true }, ...writeRules] },
+            seed: SEED(),
+            responses: turn(f, 'create_job', { ...WINDOW_JOB, notify: ['voice'] }),
+        });
+        const { agent, db } = started;
+        await ask(agent, 'heater off when the window opens, tell me by voice');
+        started.faux.setResponses(turn(f, 'set_state', { id: HEATER, val: false }, 'Done.'));
+        await agent.onStateChange(WINDOW, { val: true, ack: true, ts: 2 });
+        await waitFor(async () => db.writes.some(([id]) => id === TTS), 'the spoken answer');
+        const asked = agent.logs.some(([, m]) => /confirmation for hm-rpc\.0\.heater\.STATE needed/.test(m));
+        await stopAgent(agent);
+        return { written: db.writes.filter(([id]) => id === HEATER).length, asked };
+    };
+    assert.deepEqual(await run([{ scope: HEATER, write: true, jobs: true }]), { written: 1, asked: false });
+    assert.deepEqual(await run([{ scope: HEATER, write: true }]), { written: 0, asked: true });
+    assert.deepEqual(
+        await run([
+            { scope: 'hm-rpc.0', write: true, confirm: true },
+            { scope: HEATER, write: true, jobs: true },
+        ]),
+        { written: 0, asked: true },
+        'the confirmation of the wider row',
+    );
+});
+
 test('a job survives a restart; stop_job ends it and its subscription', async () => {
     const f = await faux();
     const dataDir = tmp();

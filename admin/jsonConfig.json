@@ -408,7 +408,7 @@
             "items": {
                 "writeRulesHelp": {
                     "type": "staticText",
-                    "text": "One row per scope: an instance (hm-rpc.0) or an object ID with everything below it, or a pattern with * (hm-rpc.0.*.STATE). States that match no row can only be read. \"Confirmation required\" counts only where writing is allowed. \"Restart allowed\" counts only for a whole instance (not pi-agent or admin); every restart is confirmed in the chat.",
+                    "text": "One row per scope: an instance (hm-rpc.0) or an object ID with everything below it, or a pattern with * (hm-rpc.0.*.STATE). States that match no row can only be read. \"Confirmation required\" counts only where writing is allowed. \"Restart allowed\" counts only for a whole instance (not pi-agent or admin); every restart is confirmed in the chat. \"In jobs without confirmation\" lets background jobs write these states without asking, also when nobody is there; \"Confirmation required\" comes first.",
                     "newLine": true,
                     "xs": 12,
                     "sm": 12,
@@ -491,22 +491,30 @@
                             "type": "checkbox",
                             "attr": "write",
                             "title": "Write allowed",
-                            "width": "20%",
+                            "width": "15%",
                             "default": false
                         },
                         {
                             "type": "checkbox",
                             "attr": "confirm",
                             "title": "Confirmation required",
-                            "width": "20%",
+                            "width": "15%",
                             "default": false,
                             "disabled": "!data.write"
                         },
                         {
                             "type": "checkbox",
+                            "attr": "jobs",
+                            "title": "In jobs without confirmation",
+                            "width": "15%",
+                            "default": false,
+                            "disabled": "!data.write || !!data.confirm"
+                        },
+                        {
+                            "type": "checkbox",
                             "attr": "restart",
                             "title": "Restart allowed",
-                            "width": "20%",
+                            "width": "15%",
                             "default": false,
                             "disabled": "!/^[a-z0-9][a-z0-9_-]*\\.\\d+$/i.test(String(data.scope || '').trim()) || /^(pi-agent|admin)\\./i.test(String(data.scope || '').trim())"
                         }

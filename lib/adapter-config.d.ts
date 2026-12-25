@@ -12,7 +12,7 @@ declare global {
             /** Credential of the central credential store (system.credentials.*) when keySource is "central". */
             credentialId: string;
             /** Table "Write permissions" since 0.1.0. */
-            writeRules: Array<{ scope: string; write: boolean; confirm: boolean; restart?: boolean }>;
+            writeRules: Array<{ scope: string; write: boolean; confirm: boolean; jobs?: boolean; restart?: boolean }>;
             writeAllow: string;
             instructions: string;
             dryRun: boolean;

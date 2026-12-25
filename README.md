@@ -58,7 +58,7 @@ The settings have four tabs: **General**, **Write permissions**, **Messengers** 
 | Test connection | Asks the model one short question with the values of the form, saved or not, and shows the answer or the error. The instance must be running. |
 | Simulation mode (nothing is switched) | On by default. The agent says what it would switch, but no state is written and no instance is restarted. |
 | Long-term memory | On by default: the agent keeps facts across all conversations, see below. |
-| Write permissions | Table, one row per scope: an instance or object ID (`hm-rpc.0` covers everything below it) or a pattern with `*` (`hm-rpc.0.*.STATE`), with the checkboxes "Write allowed", "Confirmation required" and "Restart allowed" (only for a row with a whole instance, see below). **Add installed instances** adds a row for every installed instance that has none, with nothing allowed yet; instances of admin, backitup and pi-agent are left out, and `0_userdata.0` (your own states) is added as well. The buttons **… all on/off** above the table switch one checkbox column for all rows: when every row has it set, it is cleared, otherwise it is set; "Confirmation required" only in rows where writing is allowed, "Restart allowed" only in rows with a whole instance. Like the import, they change the table only; save it as usual. States that match no row can only be read. |
+| Write permissions | Table, one row per scope: an instance or object ID (`hm-rpc.0` covers everything below it) or a pattern with `*` (`hm-rpc.0.*.STATE`), with the checkboxes "Write allowed", "Confirmation required", "In jobs without confirmation" (see [Background jobs](#background-jobs)) and "Restart allowed" (only for a row with a whole instance, see below). **Add installed instances** adds a row for every installed instance that has none, with nothing allowed yet; instances of admin, backitup and pi-agent are left out, and `0_userdata.0` (your own states) is added as well. The buttons **… all on/off** above the table switch one checkbox column for all rows: when every row has it set, it is cleared, otherwise it is set; "Confirmation required" only in rows where writing is allowed, "Restart allowed" only in rows with a whole instance. Like the import, they change the table only; save it as usual. States that match no row can only be read. |
 | Scripts | **The agent may create and change scripts** (off by default), the javascript instance of new scripts, **Also change other scripts** and **Confirm scripts by voice**, see below. |
 | Write allowlist, Confirmation required | Under "Advanced": regular expressions, one per line, in addition to the table (the settings of 0.0.5 and earlier keep working). |
 | Time zone       | IANA name such as `Europe/Berlin` for reminders, `get_time` and history times, chosen from a list with the current UTC offsets (the instance must be running for the list) or typed in. Empty: the time zone of the ioBroker server. |
@@ -422,6 +422,11 @@ at 7, tell me the weather and the low batteries".
 - **Actions only with ✅/❌:** every write, restart, command, update or script change of a job is asked in the
   messenger or admin chat it reports to, also without "Confirmation required". A job that reports only by voice can
   only tell.
+- **Writes without a question:** a row with **In jobs without confirmation** in "Write permissions" lets jobs write its
+  states without asking, e.g. the volume of a speaker before the morning report. Off by default; it counts only where
+  writing is allowed, and "Confirmation required" of any matching row comes first. It covers writing states only:
+  commands to instances, restarts, updates and scripts of a job are still asked. Nobody checks such a write, so give
+  the single state as scope rather than a whole instance.
 - **Limits:** at most 5 jobs and 5 triggers per job. A job woken more than 20 times in one day is paused and says so,
   so a flapping sensor cannot use up the budget; `resume_job` starts it again.
 - `list_jobs` shows the jobs (triggers, running or paused, until when, how often they woke up), `stop_job` stops one;
@@ -800,6 +805,10 @@ the last copy.
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### **WORK IN PROGRESS**
+
+- (GermanBluefox) New column "In jobs without confirmation" in the write permissions: background jobs may write these states without asking, also a job that reports only by voice. Off by default
 
 ### 0.16.0 (2026-12-23)
 
