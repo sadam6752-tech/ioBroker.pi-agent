@@ -401,6 +401,7 @@ class PiAgent extends utils.Adapter {
         this.limits = null;
         /** States whose write the user must confirm in the messenger chat first. */
         this.confirmList = [];
+        this.jobWriteList = [];
         /** Messenger instances the agent listens on ("telegram.0" -> allowed users and prefix); empty when off. */
         this.channels = new Map();
         /** Sending, reading and confirming per messenger adapter (telegram, max). */
@@ -587,6 +588,7 @@ class PiAgent extends utils.Adapter {
             // the table "Write permissions" and the regular expressions of the expert fields both count
             const rules = parseWriteRules(this.config.writeRules);
             this.restartList = rules.restart;
+            this.jobWriteList = rules.jobs;
             this.allowlist = [
                 ...rules.allow,
                 ...parseAllowlist(this.config.writeAllow, (line, msg) =>
@@ -984,6 +986,7 @@ class PiAgent extends utils.Adapter {
             createIoBrokerExtension(this, { ...durable, schema }, () => ({
                 allowlist: this.allowlist,
                 confirmList: this.confirmList,
+                jobWriteList: this.jobWriteList,
                 timeZone: this.timeZone,
                 dryRun: Boolean(this.config.dryRun),
                 codeMode: this.config.codeMode === true,
@@ -1829,7 +1832,7 @@ class PiAgent extends utils.Adapter {
             voice.length
                 ? `The adapter speaks your answer on ${voice.join(', ')} itself: never write the text there with set_state, just answer with it.`
                 : '',
-            'Every action (set_state, schedule_set_state, send_to, restart_instance, update_adapter, scripts) is asked to the user with yes/no first, so do only what the task asks for. A refused or unanswered question is not repeated at the next wake-up unless the situation changed.',
+            'Every action (set_state, schedule_set_state, send_to, restart_instance, update_adapter, scripts) is asked to the user with yes/no first, except writing states the user released for jobs in the settings, so do only what the task asks for. A refused or unanswered question is not repeated at the next wake-up unless the situation changed.',
             `When the task is complete (e.g. something that should be told once has happened), call stop_job with id ${job.id}. You cannot create jobs.`,
             this.recorderInstance
                 ? 'For a report about the night, the last day or the last week, house_events and house_anomalies tell what happened in the house (who switched what, unusual things), house_snapshot how it was at a moment, and usual_value whether a value is usual for this hour of the week. Use them instead of reading many states one by one.'
@@ -1996,7 +1999,7 @@ class PiAgent extends utils.Adapter {
                     : `Tell the user: the job "${job.name}" runs without an end until it is stopped (list_jobs, stop_job or the admin chat), and where its messages go.`,
                 confirmable
                     ? 'Actions of the job are asked with yes/no in the messenger or admin chat it reports to.'
-                    : 'The job reports only by voice (or chat.answer): it cannot ask to confirm actions, so it only tells. Mention that a messenger or the admin chat would allow actions with yes/no.',
+                    : 'The job reports only by voice (or chat.answer): it cannot ask to confirm actions, so it only tells and writes only states with "In jobs without confirmation" in the write permissions of the pi-agent settings. Mention that a messenger or the admin chat would allow actions with yes/no.',
             ].join(' '),
         });
     }

@@ -50,6 +50,8 @@ export interface Policy {
     allowlist: RegExp[];
     /** States whose write the user must confirm first (missing: none). */
     confirmList?: RegExp[];
+    /** States a background job may write without a confirmation (missing: none); confirmList comes first. */
+    jobWriteList?: RegExp[];
     /** Log writes instead of executing them. */
     dryRun: boolean;
     /** IANA time zone of the house, e.g. "Europe/Berlin". */

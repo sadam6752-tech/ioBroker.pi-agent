@@ -232,5 +232,18 @@ test('write rules: only rows with "write" allow; "confirm" counts only together 
     assert.ok(!isWriteAllowed('hm-rpc.0.a', confirm));
     assert.ok(!isWriteAllowed('shelly.0.a', confirm));
     assert.ok(isWriteAllowed('zigbee.0.door.lock', confirm));
-    assert.deepEqual(parseWriteRules(undefined), { allow: [], confirm: [], restart: [] });
+    assert.deepEqual(parseWriteRules(undefined), { allow: [], confirm: [], jobs: [], restart: [] });
+});
+
+test('write rules: "jobs" counts only where writing is allowed and no confirmation is required', () => {
+    const { jobs } = parseWriteRules([
+        { scope: 'hm-rpc.0', write: true, jobs: true },
+        { scope: 'shelly.0', write: false, jobs: true },
+        { scope: 'zigbee.0', write: true, confirm: true, jobs: true },
+        { scope: 'hue.0', write: true },
+    ]);
+    assert.deepEqual(
+        ['hm-rpc.0.a', 'shelly.0.a', 'zigbee.0.a', 'hue.0.a'].map(id => isWriteAllowed(id, jobs)),
+        [true, false, false, false],
+    );
 });
