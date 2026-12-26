@@ -578,7 +578,9 @@ are left out, nothing is sent when the check is off, and admin gets the answer a
   adapters that pull each one in (no network).
 - **Known malicious and vulnerable versions** (scope `full`): the list is compared with
   [OSV.dev](https://osv.dev) (`querybatch`, ecosystem npm). Only package names and versions are sent. A known
-  malicious version (`MAL-…`, OpenSSF malicious packages) is **critical**; vulnerabilities count from **high** on
+  malicious version (`MAL-…`, OpenSSF malicious packages) is **critical**; `0.0.1-security`, the empty placeholder npm
+  publishes in place of a removed package, is a note, unless it has an install script or does not come from npm;
+  vulnerabilities count from **high** on
   (severity of the database or its CVSS 3 score), with the version that fixes them. One finding per package
   version lists all its advisories. An adapter without an enabled instance on this host is marked `(off)`. The
   answers are kept for a day.
@@ -617,7 +619,8 @@ are left out, nothing is sent when the check is off, and admin gets the answer a
   `security-behaviour.json` in the data directory. It first learns what is usual (a day for ports and processes, a
   week for addresses) and then reports for a week what came new: a port open on all interfaces (**medium**; only on
   this host: note), a process of the ioBroker user not seen before (note), a network (IPv4 /24, IPv6 /48) a process
-  did not talk to before (note), a connection to a port that mining pools use (**high**, at once), and a process at
+  did not talk to before (note), a connection to a port that mining pools use (**high**, at once, one finding per process,
+  network and port; not for the Homematic IP cloud of the adapter hmip), and a process at
   80 % of a CPU core or more for an hour (**medium** for an adapter, **high** for another process of the ioBroker
   user). Connections shorter than the 5 minutes between two samples are not seen.
   Without `/proc` (Windows, macOS) only the CPU load of the instances of this host is watched, from the states
@@ -806,6 +809,11 @@ the last copy.
     ### **WORK IN PROGRESS**
 -->
 
+### 0.16.2 (2026-12-26)
+
+- (sadam6752-tech) Security check: the cloud of Homematic IP (adapter hmip, port 8888) is no longer reported as a mining pool; other connections to such ports are one finding per process, network and port, so an accepted one stays accepted when the server changes
+- (sadam6752-tech) Security check: `0.0.1-security`, the empty placeholder npm publishes in place of a removed malicious package, is a note instead of a critical finding
+
 ### 0.16.1 (2026-12-26)
 
 - (GermanBluefox) New column "In jobs without confirmation" in the write permissions: background jobs may write these states without asking, also a job that reports only by voice. Off by default
@@ -830,11 +838,6 @@ the last copy.
 
 - (sadam6752-tech) The pi libraries (chord, pi-ai, pi-codemode, pi-durable, pi-schema) are updated from 1.8.0 to 1.10.0. 0.15.4 and older cannot continue the conversations after that; at the first start the conversations are saved first (`pi-agent-preupgrade-….sqlite.gz`), to go back install 0.15.4 and restore this copy
 - (sadam6752-tech) Code mode: the instructions no longer repeat the descriptions of all tools, which makes each request of a new conversation shorter; a script looks them up when it needs them
-
-### 0.15.4 (2026-12-16)
-
-- (sadam6752-tech) Security check: the findings of the last full check are shown on the page "Health" of admin (message `getHealth`, area "Security"), without the settings admin checks itself and without notes and accepted findings
-- (sadam6752-tech) The pi libraries (chord, pi-ai, pi-codemode, pi-durable, pi-schema) are updated from 1.7.0 to 1.8.0. The store of the conversations gets schema 3, which 0.15.3 and older cannot use; at the first start the conversations are saved first (`pi-agent-preupgrade-….sqlite.gz`), to go back install 0.15.3 and restore this copy
 
 Older changes are listed in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 

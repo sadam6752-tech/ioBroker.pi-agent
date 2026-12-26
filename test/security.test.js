@@ -101,7 +101,7 @@ function fakeAdapter({
 }
 
 /** OSV and npm as they answer: evil-pkg 1.0.3 is a known malicious version, old-lib 2.1.0 has a high vulnerability. */
-function fakeNet({ osvDown = false } = {}) {
+function fakeNet({ osvDown = false, malicious = [] } = {}) {
     const calls = [];
     const reply = (status, body) => ({ ok: status === 200, status, json: async () => body });
     const fetchImpl = async (url, init) => {
@@ -115,7 +115,7 @@ function fakeNet({ osvDown = false } = {}) {
                 return reply(200, {
                     results: queries.map(q => {
                         const key = `${q.package.name}@${q.version}`;
-                        if (key === 'evil-pkg@1.0.3') {
+                        if (key === 'evil-pkg@1.0.3' || malicious.includes(q.package.name)) {
                             return { vulns: [{ id: 'MAL-2026-1234' }] };
                         }
                         if (key === 'big-lib@1.0.0') {
@@ -203,6 +203,36 @@ function setup(adapterOptions, netOptions, more = {}) {
     });
     return { check, net, root, data };
 }
+
+test('the empty placeholder npm put in place of a removed package is a note; an imitation stays critical', async () => {
+    const npm = name => `https://registry.npmjs.org/${name}/-/${name}-0.0.1-security.tgz`;
+    const lock = {
+        lockfileVersion: 3,
+        packages: {
+            'node_modules/fs': { version: '0.0.1-security', resolved: npm('fs') },
+            'node_modules/other-version': { version: '1.0.0-security' },
+            'node_modules/with-script': {
+                version: '0.0.1-security',
+                resolved: npm('with-script'),
+                hasInstallScript: true,
+            },
+            'node_modules/not-npm': { version: '0.0.1-security', resolved: 'git+ssh://git@github.com/x/not-npm.git#1' },
+        },
+    };
+    const { check, root } = setup({}, { malicious: ['fs', 'other-version', 'with-script', 'not-npm'] });
+    fs.writeFileSync(path.join(root, 'package-lock.json'), JSON.stringify(lock));
+    const { findings } = await check.run();
+    const by = Object.fromEntries(
+        findings.filter(f => f.id.startsWith('MAL-')).map(f => [f.package, `${f.severity} ${f.kind}`]),
+    );
+    assert.deepEqual(by, {
+        fs: 'note npm placeholder',
+        'other-version': 'critical malicious package',
+        'with-script': 'critical malicious package',
+        'not-npm': 'critical malicious package',
+    });
+    assert.doesNotMatch(findings.find(f => f.package === 'fs').fix, /compromised/);
+});
 
 test('inventory: every package version with the adapters that pull it in, nested and hoisted', () => {
     const { packages, adapters } = inventory(LOCK);

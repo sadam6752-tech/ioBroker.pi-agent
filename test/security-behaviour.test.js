@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const {
+    STATE_FILE,
     procAddress,
     parseSockets,
     isLocalAddress,
@@ -150,7 +151,11 @@ test('stage 3: connections to a mining port at once, new networks after a week o
         first.map(f => [f.severity, f.kind, f.adapter]),
         [['high', 'suspicious connection', 'io.cloud.0']],
     );
-    assert.match(first[0].detail, /51\.15\.1\.2:3333/);
+    assert.match(first[0].detail, /51\.15\.1\.0\/24 port 3333/);
+    // another server of the same network is the same finding, so an accepted one stays accepted
+    fake.world.tcp.push(line('0F01A8C0:C353', '03010F33:0D05', '01', UID, '501'));
+    watch.sample();
+    assert.deepEqual(watch.findings(fmt).findings, first);
 
     // after the week: a network the process did not talk to before
     clock.now = START + 8 * 24 * HOUR;
@@ -159,6 +164,55 @@ test('stage 3: connections to a mining port at once, new networks after a week o
     const later = watch.findings(fmt).findings.filter(f => f.kind === 'new connection');
     assert.equal(later.length, 1);
     assert.match(later[0].detail, /8\.8\.8\.8:443 \(8\.8\.8\.0\/24/);
+});
+
+test('stage 3: port 8888 of the Homematic IP cloud is no mining pool, but only for hmip and its network', () => {
+    const fake = fakeProc();
+    fake.world.procs['10'] = { name: 'io.hmip.0', uid: UID, ticks: 0, sockets: ['500', '501'] };
+    fake.world.procs['11'] = { name: 'io.other.0', uid: UID, ticks: 0, sockets: ['502'] };
+    // hmip -> 62.113.249.171:8888 and 51.15.1.2:8888, another adapter -> 62.113.249.171:8888
+    fake.world.tcp.push(line('0F01A8C0:C350', 'ABF9713E:22B8', '01', UID, '500'));
+    fake.world.tcp.push(line('0F01A8C0:C351', '02010F33:22B8', '01', UID, '501'));
+    fake.world.tcp.push(line('0F01A8C0:C352', 'ABF9713E:22B8', '01', UID, '502'));
+    const watch = watchOf(fake, { now: START });
+    watch.sample();
+    assert.deepEqual(
+        watch.findings(fmt).findings.map(f => f.id),
+        ['mining port io.hmip.0 -> 51.15.1.0/24 port 8888', 'mining port io.other.0 -> 62.113.249.0/24 port 8888'],
+    );
+});
+
+test('stage 3: kept mining connections of 0.16.1 and older: known services dropped, addresses joined by network', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-agent-beh-'));
+    fs.writeFileSync(
+        path.join(dir, STATE_FILE),
+        JSON.stringify({
+            v: 1,
+            since: START - 30 * 24 * HOUR,
+            samples: 5,
+            mining: {
+                'io.hmip.0 -> 62.113.249.171:8888': START - HOUR,
+                'io.x.0 -> 1.2.3.5:3333': START - HOUR,
+                'io.x.0 -> 1.2.3.4:3333': START - 2 * HOUR,
+                'io.x.0 -> 2001:db8:1::5:3333': START - HOUR,
+            },
+        }),
+    );
+    const open = () =>
+        createBehaviourWatch({
+            dataDir: () => dir,
+            log: { debug: () => {} },
+            proc: fakeProc().proc,
+            now: () => START,
+            uid: UID,
+            ticksPerSecond: 100,
+        });
+    const found = open().findings(fmt).findings;
+    assert.deepEqual(
+        found.map(f => f.id),
+        ['mining port io.x.0 -> 1.2.3.0/24 port 3333', 'mining port io.x.0 -> 2001:db8:1::/48 port 3333'],
+    );
+    assert.ok(found[0].detail.includes(fmt(START - 2 * HOUR)), 'the earliest time');
 });
 
 test('stage 3: a long high CPU load: medium for an adapter, high for another process of the ioBroker user', () => {

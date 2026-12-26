@@ -234,7 +234,7 @@ export interface Policy {
 export interface SecurityFinding {
     /** critical, high, medium, low or note */
     severity: string;
-    /** malicious package, vulnerable package, origin, configuration, changed files, install script, new or script */
+    /** malicious package, npm placeholder, vulnerable package, origin, configuration, changed files, install script, new or script */
     kind: string;
     /** the adapter or instance it concerns */
     adapter: string;

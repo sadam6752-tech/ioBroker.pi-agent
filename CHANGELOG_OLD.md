@@ -1,5 +1,10 @@
 # Older Changelog
 
+### 0.15.4 (2026-12-16)
+
+- (sadam6752-tech) Security check: the findings of the last full check are shown on the page "Health" of admin (message `getHealth`, area "Security"), without the settings admin checks itself and without notes and accepted findings
+- (sadam6752-tech) The pi libraries (chord, pi-ai, pi-codemode, pi-durable, pi-schema) are updated from 1.7.0 to 1.8.0. The store of the conversations gets schema 3, which 0.15.3 and older cannot use; at the first start the conversations are saved first (`pi-agent-preupgrade-….sqlite.gz`), to go back install 0.15.3 and restore this copy
+
 ### 0.15.3 (2026-12-14)
 
 - (sadam6752-tech) Security check: the new setting "Security check on" (tab **Security**, on by default) switches it off completely: no security tools for the agent, no daily check, no watch of ports, connections and CPU
