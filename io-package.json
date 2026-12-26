@@ -1,8 +1,21 @@
 {
 	"common": {
 		"name": "pi-agent",
-		"version": "0.16.2",
+		"version": "0.16.3",
 		"news": {
+			"0.16.3": {
+				"en": "Security check: the changing ports of outgoing UDP requests are no longer reported as new open ports, those already found are dropped; processes whose connections the system does not show are named as not checked",
+				"de": "Sicherheitsprüfung: Die wechselnden Ports ausgehender UDP-Anfragen werden nicht mehr als neue offene Ports gemeldet, bereits gefundene entfallen; Prozesse, deren Verbindungen das System nicht zeigt, werden als nicht geprüft genannt",
+				"ru": "Проверка безопасности: меняющиеся порты исходящих UDP-запросов больше не считаются новыми открытыми портами, уже найденные удаляются; процессы, соединения которых система не показывает, указаны как непроверенные",
+				"pt": "Verificação de segurança: as portas variáveis dos pedidos UDP de saída já não são indicadas como novas portas abertas, as já encontradas são removidas; os processos cujas ligações o sistema não mostra são indicados como não verificados",
+				"nl": "Beveiligingscontrole: de wisselende poorten van uitgaande UDP-verzoeken worden niet meer als nieuwe open poorten gemeld, al gevonden poorten vervallen; processen waarvan het systeem de verbindingen niet toont, worden als niet gecontroleerd genoemd",
+				"fr": "Vérification de sécurité : les ports changeants des requêtes UDP sortantes ne sont plus signalés comme nouveaux ports ouverts, ceux déjà trouvés sont supprimés ; les processus dont le système ne montre pas les connexions sont indiqués comme non vérifiés",
+				"it": "Controllo di sicurezza: le porte variabili delle richieste UDP in uscita non vengono più segnalate come nuove porte aperte, quelle già trovate vengono rimosse; i processi di cui il sistema non mostra le connessioni sono indicati come non controllati",
+				"es": "Comprobación de seguridad: los puertos cambiantes de las peticiones UDP salientes ya no se notifican como nuevos puertos abiertos, los ya encontrados se eliminan; los procesos cuyas conexiones no muestra el sistema se indican como no comprobados",
+				"pl": "Sprawdzenie bezpieczeństwa: zmienne porty wychodzących żądań UDP nie są już zgłaszane jako nowe otwarte porty, a już znalezione są usuwane; procesy, których połączeń system nie pokazuje, są podane jako niesprawdzone",
+				"uk": "Перевірка безпеки: змінні порти вихідних UDP-запитів більше не вважаються новими відкритими портами, уже знайдені видаляються; процеси, з’єднання яких система не показує, указано як неперевірені",
+				"zh-cn": "安全检查：出站 UDP 请求的变动端口不再被报告为新开放端口，已发现的会被移除；系统不显示其连接的进程会列为未检查"
+			},
 			"0.16.2": {
 				"en": "Security check: the Homematic IP cloud (port 8888) is no longer reported as a mining pool, an accepted connection stays accepted when the server changes, and the empty npm placeholder 0.0.1-security is only a note",
 				"de": "Sicherheitsprüfung: Die Homematic-IP-Cloud (Port 8888) wird nicht mehr als Mining-Pool gemeldet, eine akzeptierte Verbindung bleibt bei einem Serverwechsel akzeptiert, und der leere npm-Platzhalter 0.0.1-security ist nur noch ein Hinweis",
@@ -80,19 +93,6 @@
 				"pl": "Sprawdzenie bezpieczeństwa: ustalenia na stronie „Health” admina (obszar Bezpieczeństwo). Biblioteki pi zaktualizowano do 1.8.0: magazyn rozmów dostaje schemat 3, którego 0.15.3 i starsze nie mogą używać; przy pierwszym uruchomieniu rozmowy są zapisywane jako pi-agent-preupgrade-….sqlite.gz, aby wrócić, zainstaluj 0.15.3 i przywróć tę kopię",
 				"uk": "Перевірка безпеки: знахідки на сторінці «Health» адміна (область Безпека). Бібліотеки pi оновлено до 1.8.0: сховище розмов отримує схему 3, яку 0.15.3 і старіші використовувати не можуть; під час першого запуску розмови зберігаються як pi-agent-preupgrade-….sqlite.gz, щоб повернутися, встановіть 0.15.3 і відновіть цю копію",
 				"zh-cn": "安全检查：发现显示在 admin 的“Health”页面（安全区域）。pi 库更新到 1.8.0：对话存储升级为架构 3，0.15.3 及更早版本无法使用；首次启动时对话会保存为 pi-agent-preupgrade-….sqlite.gz，要回退请安装 0.15.3 并恢复此备份"
-			},
-			"0.15.3": {
-				"en": "Security check: one setting switches it off completely (no security tools, no daily check, no watch of ports, connections and CPU); the deletion of old conversations and pictures in the store also works with Pi Durable 1.8",
-				"de": "Sicherheitsprüfung: eine Einstellung schaltet sie ganz ab (keine Sicherheitswerkzeuge, keine tägliche Prüfung, keine Überwachung von Ports, Verbindungen und CPU); das Löschen alter Unterhaltungen und Bilder im Speicher funktioniert auch mit Pi Durable 1.8",
-				"ru": "Проверка безопасности: одна настройка выключает её полностью (нет инструментов безопасности, ежедневной проверки и наблюдения за портами, соединениями и CPU); удаление старых бесед и картинок в хранилище работает и с Pi Durable 1.8",
-				"pt": "Verificação de segurança: uma definição desliga-a por completo (sem ferramentas de segurança, sem verificação diária, sem vigilância de portas, ligações e CPU); a eliminação de conversas e imagens antigas no armazenamento também funciona com Pi Durable 1.8",
-				"nl": "Beveiligingscontrole: één instelling schakelt haar volledig uit (geen beveiligingstools, geen dagelijkse controle, geen bewaking van poorten, verbindingen en CPU); het verwijderen van oude gesprekken en afbeeldingen in de opslag werkt ook met Pi Durable 1.8",
-				"fr": "Vérification de sécurité : un réglage la désactive complètement (aucun outil de sécurité, aucune vérification quotidienne, aucune surveillance des ports, connexions et CPU) ; la suppression des anciennes discussions et images dans le stockage fonctionne aussi avec Pi Durable 1.8",
-				"it": "Controllo di sicurezza: un’impostazione lo disattiva del tutto (nessuno strumento di sicurezza, nessun controllo giornaliero, nessuna sorveglianza di porte, connessioni e CPU); l’eliminazione di vecchie conversazioni e immagini nell’archivio funziona anche con Pi Durable 1.8",
-				"es": "Comprobación de seguridad: un ajuste la desactiva por completo (sin herramientas de seguridad, sin comprobación diaria, sin vigilancia de puertos, conexiones y CPU); el borrado de conversaciones e imágenes antiguas en el almacén también funciona con Pi Durable 1.8",
-				"pl": "Sprawdzenie bezpieczeństwa: jedno ustawienie wyłącza je całkowicie (brak narzędzi bezpieczeństwa, codziennego sprawdzania i obserwacji portów, połączeń i CPU); usuwanie starych rozmów i obrazów w magazynie działa też z Pi Durable 1.8",
-				"uk": "Перевірка безпеки: одне налаштування вимикає її повністю (немає інструментів безпеки, щоденної перевірки та спостереження за портами, з’єднаннями й CPU); видалення старих розмов і зображень у сховищі працює і з Pi Durable 1.8",
-				"zh-cn": "安全检查：一个设置即可完全关闭（无安全工具、无每日检查、不监视端口、连接和 CPU）；存储中旧对话和图片的删除在 Pi Durable 1.8 下也能工作"
 			}
 		},
 		"titleLang": {

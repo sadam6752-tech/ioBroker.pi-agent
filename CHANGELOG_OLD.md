@@ -1,5 +1,10 @@
 # Older Changelog
 
+### 0.15.5 (2026-12-21)
+
+- (sadam6752-tech) The pi libraries (chord, pi-ai, pi-codemode, pi-durable, pi-schema) are updated from 1.8.0 to 1.10.0. 0.15.4 and older cannot continue the conversations after that; at the first start the conversations are saved first (`pi-agent-preupgrade-….sqlite.gz`), to go back install 0.15.4 and restore this copy
+- (sadam6752-tech) Code mode: the instructions no longer repeat the descriptions of all tools, which makes each request of a new conversation shorter; a script looks them up when it needs them
+
 ### 0.15.4 (2026-12-16)
 
 - (sadam6752-tech) Security check: the findings of the last full check are shown on the page "Health" of admin (message `getHealth`, area "Security"), without the settings admin checks itself and without notes and accepted findings

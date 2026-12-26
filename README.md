@@ -622,7 +622,9 @@ are left out, nothing is sent when the check is off, and admin gets the answer a
   did not talk to before (note), a connection to a port that mining pools use (**high**, at once, one finding per process,
   network and port; not for the Homematic IP cloud of the adapter hmip), and a process at
   80 % of a CPU core or more for an hour (**medium** for an adapter, **high** for another process of the ioBroker
-  user). Connections shorter than the 5 minutes between two samples are not seen.
+  user). Connections shorter than the 5 minutes between two samples are not seen. UDP ports from the range the
+  system gives to clients (32768 to 60999 unless changed) are not reported, because each request opens another one.
+  When the system does not show the sockets of a process, the report names it under `notChecked`.
   Without `/proc` (Windows, macOS) only the CPU load of the instances of this host is watched, from the states
   `system.adapter.<instance>.cpu` that js-controller writes on every system; ports, connections and other processes
   are listed as not checked there.
@@ -809,6 +811,11 @@ the last copy.
     ### **WORK IN PROGRESS**
 -->
 
+### 0.16.3 (2026-12-26)
+
+- (sadam6752-tech) Security check: the changing ports of UDP clients (32768 to 60999, or the range set on the host) are no longer reported as new open ports; those already found are dropped
+- (sadam6752-tech) Security check: when the system does not show whose connections those of a process are, the report names the process under "not checked", and connections to ports of mining pools are found anyway
+
 ### 0.16.2 (2026-12-26)
 
 - (sadam6752-tech) Security check: the cloud of Homematic IP (adapter hmip, port 8888) is no longer reported as a mining pool; other connections to such ports are one finding per process, network and port, so an accepted one stays accepted when the server changes
@@ -833,11 +840,6 @@ the last copy.
 ### 0.15.6 (2026-12-22)
 
 - (GermanBluefox) `sendTo` "ask" takes `once: true`: the conversation starts anew, without the earlier questions in the history
-
-### 0.15.5 (2026-12-21)
-
-- (sadam6752-tech) The pi libraries (chord, pi-ai, pi-codemode, pi-durable, pi-schema) are updated from 1.8.0 to 1.10.0. 0.15.4 and older cannot continue the conversations after that; at the first start the conversations are saved first (`pi-agent-preupgrade-….sqlite.gz`), to go back install 0.15.4 and restore this copy
-- (sadam6752-tech) Code mode: the instructions no longer repeat the descriptions of all tools, which makes each request of a new conversation shorter; a script looks them up when it needs them
 
 Older changes are listed in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 

@@ -33,17 +33,23 @@ const LOCAL_9000 = '0100007F:2328';
 /**
  * A /proc that a test changes between samples.
  *
- * @returns {{ proc: any, world: { tcp: string[], procs: Record<string, { name: string, uid: number, ticks: number, sockets: string[] }> } }} fake
+ * @returns {{ proc: any, world: { tcp: string[], udp: string[], procs: Record<string, { name: string, uid: number, ticks: number, sockets: string[], hidden?: boolean }>, range: string | null } }} fake
  */
 function fakeProc() {
-    const world = { tcp: [], procs: {} };
+    const world = { tcp: [], udp: [], procs: {}, range: null };
     const proc = {
         read: rel => {
             if (rel === 'net/tcp') {
                 return [HEADER, ...world.tcp].join('\n');
             }
+            if (rel === 'net/udp') {
+                return [HEADER, ...world.udp].join('\n');
+            }
             if (rel.startsWith('net/')) {
                 return HEADER;
+            }
+            if (rel === 'sys/net/ipv4/ip_local_port_range') {
+                return world.range ?? null;
             }
             const [pid, file] = rel.split('/');
             const p = world.procs[pid];
@@ -62,7 +68,7 @@ function fakeProc() {
             return null;
         },
         pids: () => Object.keys(world.procs),
-        sockets: pid => world.procs[pid]?.sockets ?? [],
+        sockets: pid => (world.procs[pid]?.hidden ? null : (world.procs[pid]?.sockets ?? [])),
     };
     return { proc, world };
 }
@@ -213,6 +219,79 @@ test('stage 3: kept mining connections of 0.16.1 and older: known services dropp
         ['mining port io.x.0 -> 1.2.3.0/24 port 3333', 'mining port io.x.0 -> 2001:db8:1::/48 port 3333'],
     );
     assert.ok(found[0].detail.includes(fmt(START - 2 * HOUR)), 'the earliest time');
+});
+
+test('stage 3: the changing ports of UDP clients are no new ports; a fixed UDP port and TCP in that range are', () => {
+    const udp = port => line(`00000000:${port.toString(16).toUpperCase()}`, '00000000:0000', '07', UID, '0');
+    const ports = range => {
+        const clock = { now: START };
+        const fake = fakeProc();
+        fake.world.range = range;
+        const watch = watchOf(fake, clock);
+        watch.sample();
+        clock.now = START + 25 * HOUR;
+        fake.world.udp = [udp(5353), udp(20000), udp(33395), udp(60999), udp(61000)];
+        fake.world.tcp = [line('00000000:8273', '00000000:0000', '0A', UID, '0')];
+        watch.sample();
+        return watch
+            .findings(fmt)
+            .findings.map(f => f.id)
+            .sort();
+    };
+    assert.deepEqual(ports(null), ['port tcp/33395', 'port udp/20000', 'port udp/5353', 'port udp/61000']);
+    assert.deepEqual(
+        ports('15000\t61000\n'),
+        ['port tcp/33395', 'port udp/5353'],
+        'the range of the host when it was changed',
+    );
+});
+
+test('stage 3: the UDP client ports kept by 0.16.2 and older are dropped', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-agent-beh-'));
+    const port = { first: START - HOUR, process: 'ioBroker user', everywhere: true };
+    fs.writeFileSync(
+        path.join(dir, STATE_FILE),
+        JSON.stringify({
+            v: 1,
+            since: START - 30 * 24 * HOUR,
+            samples: 5,
+            listeners: { 'udp/33395': port, 'udp/40000 on 192.168.1.2': port, 'udp/5353': port, 'tcp/40000': port },
+        }),
+    );
+    const watch = createBehaviourWatch({
+        dataDir: () => dir,
+        log: { debug: () => {} },
+        proc: fakeProc().proc,
+        now: () => START,
+        uid: UID,
+        ticksPerSecond: 100,
+    });
+    assert.deepEqual(
+        watch.findings(fmt).findings.map(f => f.id),
+        ['port udp/5353', 'port tcp/40000'],
+    );
+});
+
+test('stage 3: processes whose sockets cannot be seen are named; a mining port is found anyway', () => {
+    const fake = fakeProc();
+    fake.world.procs['10'] = { name: 'io.a.0', uid: UID, ticks: 0, sockets: [], hidden: true };
+    // 51.15.1.2:3333, the Homematic IP cloud, 142.250.74.46:443, and 51.15.1.2:3333 of another user
+    fake.world.tcp.push(line('0F01A8C0:C351', '02010F33:0D05', '01', UID, '501'));
+    fake.world.tcp.push(line('0F01A8C0:C352', 'ABF9713E:22B8', '01', UID, '502'));
+    fake.world.tcp.push(line('0F01A8C0:C353', '2E4AFA8E:01BB', '01', UID, '503'));
+    fake.world.tcp.push(line('0F01A8C0:C354', '02010F33:0D05', '01', 999, '504'));
+    const watch = watchOf(fake, { now: START });
+    watch.sample();
+    const { findings, notChecked } = watch.findings(fmt);
+    assert.deepEqual(
+        findings.map(f => f.id),
+        ['mining port ioBroker user -> 51.15.1.0/24 port 3333'],
+    );
+    assert.equal(notChecked.filter(n => /1 process\(es\).*\(io\.a\.0\)/.test(n)).length, 1);
+
+    fake.world.procs['10'].hidden = false;
+    watch.sample();
+    assert.equal(watch.findings(fmt).notChecked.filter(n => /process\(es\)/.test(n)).length, 0);
 });
 
 test('stage 3: a long high CPU load: medium for an adapter, high for another process of the ioBroker user', () => {
