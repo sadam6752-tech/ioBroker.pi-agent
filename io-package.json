@@ -1,8 +1,21 @@
 {
 	"common": {
 		"name": "pi-agent",
-		"version": "0.16.3",
+		"version": "0.16.4",
 		"news": {
+			"0.16.4": {
+				"en": "Security check: on a host without package-lock.json the packages were not checked; now the list npm keeps in node_modules is used, so vulnerable versions there can be reported for the first time",
+				"de": "Sicherheitsprüfung: Auf einem Host ohne package-lock.json wurden die Pakete nicht geprüft; jetzt wird die Liste genutzt, die npm in node_modules führt, daher können anfällige Versionen dort zum ersten Mal gemeldet werden",
+				"ru": "Проверка безопасности: на хосте без package-lock.json пакеты не проверялись; теперь используется список, который npm ведёт в node_modules, поэтому об уязвимых версиях там может быть сообщено впервые",
+				"pt": "Verificação de segurança: num host sem package-lock.json os pacotes não eram verificados; agora é usada a lista que o npm mantém em node_modules, pelo que versões vulneráveis podem ser indicadas pela primeira vez",
+				"nl": "Beveiligingscontrole: op een host zonder package-lock.json werden de pakketten niet gecontroleerd; nu wordt de lijst gebruikt die npm in node_modules bijhoudt, dus kwetsbare versies kunnen daar voor het eerst worden gemeld",
+				"fr": "Vérification de sécurité : sur un hôte sans package-lock.json, les paquets n'étaient pas vérifiés ; la liste que npm tient dans node_modules est maintenant utilisée, des versions vulnérables peuvent donc y être signalées pour la première fois",
+				"it": "Controllo di sicurezza: su un host senza package-lock.json i pacchetti non venivano controllati; ora si usa la lista che npm tiene in node_modules, quindi versioni vulnerabili possono essere segnalate per la prima volta",
+				"es": "Comprobación de seguridad: en un host sin package-lock.json no se comprobaban los paquetes; ahora se usa la lista que npm guarda en node_modules, por lo que pueden notificarse versiones vulnerables por primera vez",
+				"pl": "Sprawdzenie bezpieczeństwa: na hoście bez package-lock.json pakiety nie były sprawdzane; teraz używana jest lista, którą npm prowadzi w node_modules, więc podatne wersje mogą zostać tam zgłoszone po raz pierwszy",
+				"uk": "Перевірка безпеки: на хості без package-lock.json пакети не перевірялися; тепер використовується список, який npm веде в node_modules, тому про вразливі версії там може бути повідомлено вперше",
+				"zh-cn": "安全检查：在没有 package-lock.json 的主机上，软件包此前未被检查；现在使用 npm 在 node_modules 中维护的列表，因此可能首次报告有漏洞的版本"
+			},
 			"0.16.3": {
 				"en": "Security check: the changing ports of outgoing UDP requests are no longer reported as new open ports, those already found are dropped; processes whose connections the system does not show are named as not checked",
 				"de": "Sicherheitsprüfung: Die wechselnden Ports ausgehender UDP-Anfragen werden nicht mehr als neue offene Ports gemeldet, bereits gefundene entfallen; Prozesse, deren Verbindungen das System nicht zeigt, werden als nicht geprüft genannt",
@@ -80,19 +93,6 @@
 				"pl": "Biblioteki pi zaktualizowano do 1.10.0. 0.15.4 i starsze nie mogą potem kontynuować rozmów; przy pierwszym uruchomieniu rozmowy są zapisywane jako pi-agent-preupgrade-….sqlite.gz, aby wrócić, zainstaluj 0.15.4 i przywróć tę kopię. Tryb kodu: krótsze instrukcje dla modelu",
 				"uk": "Бібліотеки pi оновлено до 1.10.0. 0.15.4 і старіші після цього не можуть продовжувати розмови; під час першого запуску розмови зберігаються як pi-agent-preupgrade-….sqlite.gz, щоб повернутися, встановіть 0.15.4 і відновіть цю копію. Режим коду: коротші інструкції для моделі",
 				"zh-cn": "pi 库更新到 1.10.0。此后 0.15.4 及更早版本无法继续这些对话；首次启动时对话会保存为 pi-agent-preupgrade-….sqlite.gz，要回退请安装 0.15.4 并恢复此备份。代码模式：给模型的说明更短"
-			},
-			"0.15.4": {
-				"en": "Security check: findings on the page \"Health\" of admin (area Security). The pi libraries are updated to 1.8.0: the store of the conversations gets schema 3, which 0.15.3 and older cannot use; at the first start the conversations are saved as pi-agent-preupgrade-….sqlite.gz, to go back install 0.15.3 and restore this copy",
-				"de": "Sicherheitsprüfung: Funde auf der Seite \"Health\" von Admin (Bereich Sicherheit). Die pi-Bibliotheken sind auf 1.8.0 aktualisiert: der Speicher der Unterhaltungen bekommt Schema 3, das 0.15.3 und älter nicht nutzen können; beim ersten Start werden die Unterhaltungen als pi-agent-preupgrade-….sqlite.gz gesichert, zurück geht es mit 0.15.3 und dem Wiederherstellen dieser Kopie",
-				"ru": "Проверка безопасности: находки на странице «Health» админа (область Security). Библиотеки pi обновлены до 1.8.0: хранилище бесед получает схему 3, которую 0.15.3 и старше использовать не могут; при первом запуске беседы сохраняются как pi-agent-preupgrade-….sqlite.gz, для возврата установите 0.15.3 и восстановите эту копию",
-				"pt": "Verificação de segurança: descobertas na página \"Health\" do admin (área Segurança). As bibliotecas pi foram atualizadas para 1.8.0: o armazenamento das conversas recebe o esquema 3, que a 0.15.3 e anteriores não conseguem usar; no primeiro arranque as conversas são guardadas como pi-agent-preupgrade-….sqlite.gz, para voltar instale a 0.15.3 e restaure esta cópia",
-				"nl": "Beveiligingscontrole: bevindingen op de pagina \"Health\" van admin (gebied Beveiliging). De pi-bibliotheken zijn bijgewerkt naar 1.8.0: de opslag van de gesprekken krijgt schema 3, dat 0.15.3 en ouder niet kunnen gebruiken; bij de eerste start worden de gesprekken bewaard als pi-agent-preupgrade-….sqlite.gz, om terug te gaan installeer 0.15.3 en zet deze kopie terug",
-				"fr": "Vérification de sécurité : constats sur la page « Health » d'admin (domaine Sécurité). Les bibliothèques pi passent en 1.8.0 : le stockage des discussions passe au schéma 3, que la 0.15.3 et les versions antérieures ne peuvent pas utiliser ; au premier démarrage les discussions sont sauvegardées sous pi-agent-preupgrade-….sqlite.gz, pour revenir installez la 0.15.3 et restaurez cette copie",
-				"it": "Controllo di sicurezza: risultati nella pagina \"Health\" di admin (area Sicurezza). Le librerie pi sono aggiornate a 1.8.0: l’archivio delle conversazioni passa allo schema 3, che la 0.15.3 e precedenti non possono usare; al primo avvio le conversazioni vengono salvate come pi-agent-preupgrade-….sqlite.gz, per tornare indietro installare la 0.15.3 e ripristinare questa copia",
-				"es": "Comprobación de seguridad: hallazgos en la página \"Health\" de admin (área Seguridad). Las bibliotecas pi se actualizan a 1.8.0: el almacén de las conversaciones pasa al esquema 3, que la 0.15.3 y anteriores no pueden usar; en el primer arranque las conversaciones se guardan como pi-agent-preupgrade-….sqlite.gz, para volver instale la 0.15.3 y restaure esta copia",
-				"pl": "Sprawdzenie bezpieczeństwa: ustalenia na stronie „Health” admina (obszar Bezpieczeństwo). Biblioteki pi zaktualizowano do 1.8.0: magazyn rozmów dostaje schemat 3, którego 0.15.3 i starsze nie mogą używać; przy pierwszym uruchomieniu rozmowy są zapisywane jako pi-agent-preupgrade-….sqlite.gz, aby wrócić, zainstaluj 0.15.3 i przywróć tę kopię",
-				"uk": "Перевірка безпеки: знахідки на сторінці «Health» адміна (область Безпека). Бібліотеки pi оновлено до 1.8.0: сховище розмов отримує схему 3, яку 0.15.3 і старіші використовувати не можуть; під час першого запуску розмови зберігаються як pi-agent-preupgrade-….sqlite.gz, щоб повернутися, встановіть 0.15.3 і відновіть цю копію",
-				"zh-cn": "安全检查：发现显示在 admin 的“Health”页面（安全区域）。pi 库更新到 1.8.0：对话存储升级为架构 3，0.15.3 及更早版本无法使用；首次启动时对话会保存为 pi-agent-preupgrade-….sqlite.gz，要回退请安装 0.15.3 并恢复此备份"
 			}
 		},
 		"titleLang": {

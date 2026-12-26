@@ -575,7 +575,8 @@ error, high and medium as a warning, low as info; notes are not. Accepted findin
 are left out, nothing is sent when the check is off, and admin gets the answer at once, without a new check.
 
 - **Packages:** all installed packages and versions from `package-lock.json` in the ioBroker root of the host, with the
-  adapters that pull each one in (no network).
+  adapters that pull each one in (no network). Without that file the list npm keeps in
+  `node_modules/.package-lock.json` is used.
 - **Known malicious and vulnerable versions** (scope `full`): the list is compared with
   [OSV.dev](https://osv.dev) (`querybatch`, ecosystem npm). Only package names and versions are sent. A known
   malicious version (`MAL-…`, OpenSSF malicious packages) is **critical**; `0.0.1-security`, the empty placeholder npm
@@ -811,6 +812,10 @@ the last copy.
     ### **WORK IN PROGRESS**
 -->
 
+### 0.16.4 (2026-12-26)
+
+- (sadam6752-tech) Security check: on a host without `package-lock.json` the packages were not checked at all; now the list npm keeps in `node_modules/.package-lock.json` is used. Known malicious and vulnerable versions there are reported for the first time after the update
+
 ### 0.16.3 (2026-12-26)
 
 - (sadam6752-tech) Security check: the changing ports of UDP clients (32768 to 60999, or the range set on the host) are no longer reported as new open ports; those already found are dropped
@@ -836,10 +841,6 @@ the last copy.
 - (sadam6752-tech) Security check: logins, HTTPS and the Node.js version are no longer checked here, the page "Health" of admin (8.4 or newer) does that; without that page the report names them as not checked
 - (sadam6752-tech) An unexpected error in the background goes to the log instead of stopping the instance; an unreadable `telegram.chats` no longer prevents the start
 - (sadam6752-tech) `house_events` names the script that switched something
-
-### 0.15.6 (2026-12-22)
-
-- (GermanBluefox) `sendTo` "ask" takes `once: true`: the conversation starts anew, without the earlier questions in the history
 
 Older changes are listed in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 

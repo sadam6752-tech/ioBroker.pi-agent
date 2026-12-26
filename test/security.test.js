@@ -347,6 +347,46 @@ test('a missing package-lock.json is named, the rest is still checked', async ()
     assert.equal(result.packages, 0);
 });
 
+test('without package-lock.json the list npm keeps in node_modules is used', async () => {
+    const { check, root } = setup();
+    const lockFile = path.join(root, 'package-lock.json');
+    const { '': _root, ...packages } = LOCK.packages;
+    fs.mkdirSync(path.join(root, 'node_modules'), { recursive: true });
+    fs.renameSync(lockFile, path.join(root, 'node_modules', '.package-lock.json'));
+    fs.writeFileSync(path.join(root, 'node_modules', '.package-lock.json'), JSON.stringify({ packages }));
+    const result = await check.run('full');
+    assert.deepEqual(
+        result.notChecked.filter(n => n.startsWith('packages')),
+        [],
+    );
+    const mal = result.findings.find(f => f.kind === 'malicious package');
+    assert.equal(`${mal.package} ${mal.adapter}`, 'evil-pkg telegram');
+
+    // a package-lock.json npm is writing at the moment is an error, not a reason to take the other list
+    fs.writeFileSync(lockFile, '{ "packages": ');
+    const broken = await check.run('quick');
+    assert.ok(broken.notChecked.some(n => /package-lock\.json could not be read/.test(n)));
+});
+
+test('the first list of packages after checks without one is the baseline, not a flood of new packages', async () => {
+    const withScript = version => ({
+        packages: {
+            ...LOCK.packages,
+            'node_modules/native-lib': { version, hasInstallScript: true },
+        },
+    });
+    const first = setup();
+    fs.rmSync(path.join(first.root, 'package-lock.json'));
+    await first.check.run('full');
+    const listed = await again(first, undefined, withScript('1.0.0')).run('full');
+    assert.equal(listed.findings.filter(f => f.kind === 'install script').length, 0);
+    const later = await again(first, undefined, withScript('1.1.0')).run('full');
+    assert.deepEqual(
+        later.findings.filter(f => f.kind === 'install script').map(f => `${f.package} ${f.version}`),
+        ['native-lib 1.1.0'],
+    );
+});
+
 test('severity from CVSS 3 when the database names none, and the fixed version', () => {
     assert.equal(cvss3Score('CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H'), 9.8);
     assert.equal(cvss3Score('CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N'), 6.1);
