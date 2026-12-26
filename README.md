@@ -420,8 +420,8 @@ at 7, tell me the weather and the low batteries".
   (`assistant.0.tts.text`). Speaking needs **Write allowed** for that state in "Write permissions"; in simulation mode
   nothing is spoken. Set up by voice, the agent asks where to report.
 - **Actions only with ✅/❌:** every write, restart, command, update or script change of a job is asked in the
-  messenger or admin chat it reports to, also without "Confirmation required". A job that reports only by voice can
-  only tell.
+  messenger or admin chat it reports to, also without "Confirmation required"; the only exceptions are the states
+  released for jobs (next point). A job that reports only by voice can only tell and write such released states.
 - **Writes without a question:** a row with **In jobs without confirmation** in "Write permissions" lets jobs write its
   states without asking, e.g. the volume of a speaker before the morning report. Off by default; it counts only where
   writing is allowed, and "Confirmation required" of any matching row comes first. It covers writing states only:
@@ -806,7 +806,7 @@ the last copy.
     ### **WORK IN PROGRESS**
 -->
 
-### **WORK IN PROGRESS**
+### 0.16.1 (2026-12-26)
 
 - (GermanBluefox) New column "In jobs without confirmation" in the write permissions: background jobs may write these states without asking, also a job that reports only by voice. Off by default
 
@@ -835,11 +835,6 @@ the last copy.
 
 - (sadam6752-tech) Security check: the findings of the last full check are shown on the page "Health" of admin (message `getHealth`, area "Security"), without the settings admin checks itself and without notes and accepted findings
 - (sadam6752-tech) The pi libraries (chord, pi-ai, pi-codemode, pi-durable, pi-schema) are updated from 1.7.0 to 1.8.0. The store of the conversations gets schema 3, which 0.15.3 and older cannot use; at the first start the conversations are saved first (`pi-agent-preupgrade-….sqlite.gz`), to go back install 0.15.3 and restore this copy
-
-### 0.15.3 (2026-12-14)
-
-- (sadam6752-tech) Security check: the new setting "Security check on" (tab **Security**, on by default) switches it off completely: no security tools for the agent, no daily check, no watch of ports, connections and CPU
-- (sadam6752-tech) The deletion of old conversations and of old pictures in the store also works with schema 3 of the store (Pi Durable 1.8)
 
 Older changes are listed in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 
