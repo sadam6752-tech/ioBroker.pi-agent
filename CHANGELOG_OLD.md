@@ -1,5 +1,10 @@
 # Older Changelog
 
+### 0.16.2 (2026-12-26)
+
+- (sadam6752-tech) Security check: the cloud of Homematic IP (adapter hmip, port 8888) is no longer reported as a mining pool; other connections to such ports are one finding per process, network and port, so an accepted one stays accepted when the server changes
+- (sadam6752-tech) Security check: `0.0.1-security`, the empty placeholder npm publishes in place of a removed malicious package, is a note instead of a critical finding
+
 ### 0.16.1 (2026-12-26)
 
 - (GermanBluefox) New column "In jobs without confirmation" in the write permissions: background jobs may write these states without asking, also a job that reports only by voice. Off by default

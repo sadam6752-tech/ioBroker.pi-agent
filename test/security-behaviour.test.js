@@ -108,6 +108,12 @@ test('process names: adapter titles, node scripts, commands', () => {
     assert.equal(processName('/usr/bin/node\0/opt/x/worker.js\0', 'node'), 'node worker.js');
     assert.equal(processName('/tmp/.x/xmrig\0-o\0pool\0', 'xmrig'), 'xmrig');
     assert.equal(processName('', 'kworker'), 'kworker');
+    // started through the dynamic loader
+    const ld = '/data/glibc/ld-linux-x86-64.so.2\0';
+    assert.equal(processName(`${ld}--library-path\0/data/glibc\0--argv0\0/x/a\0/x/soloist\0-n\0y\0`, 'ld'), 'soloist');
+    assert.equal(processName('/lib/ld-musl-x86_64.so.1\0--library-path=/x\0/x/tool\0', 'ld'), 'tool');
+    assert.equal(processName(`${ld}--inhibit-cache\0/usr/bin/node\0/opt/worker.js\0`, 'ld'), 'node worker.js');
+    assert.equal(processName(ld, 'ld'), 'ld-linux-x86-64.so.2');
 });
 
 test('stage 3: nothing is new while learning; a new port on all interfaces and a new process after', () => {
@@ -270,6 +276,107 @@ test('stage 3: the UDP client ports kept by 0.16.2 and older are dropped', () =>
         watch.findings(fmt).findings.map(f => f.id),
         ['port udp/5353', 'port tcp/40000'],
     );
+});
+
+/** A TCP listener on all interfaces, or on 127.0.0.1. */
+const listen = (port, inode, address = '00000000') =>
+    line(`${address}:${port.toString(16).toUpperCase().padStart(4, '0')}`, '00000000:0000', '0A', UID, inode);
+const portsOf = watch =>
+    watch
+        .findings(fmt)
+        .findings.filter(f => f.kind === 'new port')
+        .map(f => `${f.adapter} ${f.id}`)
+        .sort();
+
+test('stage 3: a program that gets another port after every start is one finding, for a week', () => {
+    const clock = { now: START };
+    const fake = fakeProc();
+    const { world } = fake;
+    const watch = watchOf(fake, clock);
+    watch.sample();
+    const run = (hours, name, ...ports) => {
+        clock.now = START + hours * HOUR;
+        world.procs = { [100 + hours]: { name, uid: UID, ticks: 0, sockets: ports.map(String) } };
+        world.tcp = ports.map(p => listen(p, String(p)));
+        watch.sample();
+    };
+    run(25, 'soloist', 34459);
+    assert.deepEqual(portsOf(watch), ['soloist port tcp/34459']);
+    run(49, 'soloist'); // stopped
+    run(50, 'soloist', 38299);
+    assert.deepEqual(portsOf(watch), ['soloist port tcp/34459'], 'the same finding, so it is not new again');
+    assert.match(
+        watch.findings(fmt).findings.find(f => f.kind === 'new port').detail,
+        /listens on tcp\/38299 .*2026-12-10T11:00; the port changes with every start, first seen as tcp\/34459/,
+    );
+
+    run(51, 'soloist', 38299, 41727);
+    assert.deepEqual(portsOf(watch), ['soloist port tcp/34459', 'soloist port tcp/41727'], 'one port more is new');
+    run(52, 'soloist', 38299, 41727, 9100);
+    assert.ok(portsOf(watch).includes('soloist port tcp/9100'), 'a chosen port is new');
+
+    run(25 + 10 * 24, 'soloist', 54995);
+    assert.ok(!portsOf(watch).some(p => p.startsWith('soloist port tcp/34459')), 'usual after a week');
+    assert.deepEqual(portsOf(watch), []);
+    run(26 + 10 * 24, 'other', 45000);
+    assert.deepEqual(portsOf(watch), ['other port tcp/45000'], 'another program is new');
+    run(27 + 10 * 24, 'python3', 45001);
+    run(28 + 10 * 24, 'python3', 45002);
+    assert.equal(portsOf(watch).filter(p => p.startsWith('python3')).length, 2, 'python3 may be any script');
+});
+
+test('stage 3: what 0.16.6 and older kept for the loader goes to its program, its old ports are joined', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-agent-beh-'));
+    const loader = 'ld-linux-x86-64.so.2';
+    const port = (days, process = loader) => ({ first: START - days * 24 * HOUR, process, everywhere: true });
+    fs.writeFileSync(
+        path.join(dir, STATE_FILE),
+        JSON.stringify({
+            v: 1,
+            since: START - 30 * 24 * HOUR,
+            samples: 5,
+            listeners: {
+                'tcp/54995': port(1),
+                'tcp/38299': port(3),
+                'tcp/34459': port(5),
+                'tcp/40000': port(2, 'io.a.0'),
+                'tcp/9090 on 127.0.0.1': { ...port(5), everywhere: false },
+            },
+            processes: { [loader]: START - 20 * 24 * HOUR },
+            remotes: {
+                [loader]: { '142.250.74.0/24': { first: START - 29 * 24 * HOUR, example: '142.250.74.46:443' } },
+            },
+        }),
+    );
+    const { proc, world } = fakeProc();
+    world.procs['10'] = {
+        name: `/d/${loader}\0--library-path\0/d\0/d/soloist\0-k\0secret`,
+        uid: UID,
+        ticks: 0,
+        sockets: ['1', '2', '3'],
+    };
+    world.tcp = [
+        listen(54995, '1'),
+        listen(9090, '2', '0100007F'),
+        line('0F01A8C0:C353', '2E4AFA8E:01BB', '01', UID, '3'),
+    ];
+    const options = {
+        dataDir: () => dir,
+        log: { debug: () => {} },
+        proc,
+        now: () => START,
+        uid: UID,
+        ticksPerSecond: 100,
+    };
+    const watch = createBehaviourWatch(options);
+    watch.sample();
+    const expected = ['io.a.0 port tcp/40000', 'soloist port tcp/34459', 'soloist port tcp/9090 on 127.0.0.1'];
+    assert.deepEqual(portsOf(watch), expected);
+    assert.equal(watch.findings(fmt).findings.length, 3, 'neither a new process nor a new connection');
+    watch.save();
+    const saved = fs.readFileSync(path.join(dir, STATE_FILE), 'utf8');
+    assert.ok(!saved.includes('secret') && !saved.includes(loader));
+    assert.deepEqual(portsOf(createBehaviourWatch(options)), expected, 'after a restart');
 });
 
 test('stage 3: processes whose sockets cannot be seen are named; a mining port is found anyway', () => {

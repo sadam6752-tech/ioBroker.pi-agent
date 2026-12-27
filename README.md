@@ -625,6 +625,8 @@ are left out, nothing is sent when the check is off, and admin gets the answer a
   80 % of a CPU core or more for an hour (**medium** for an adapter, **high** for another process of the ioBroker
   user). Connections shorter than the 5 minutes between two samples are not seen. UDP ports from the range the
   system gives to clients (32768 to 60999 unless changed) are not reported, because each request opens another one.
+  A program that gets a TCP port of this range after every start (such as the player of Spotify Connect) is one
+  finding, not one per start; one port more than before is reported again.
   When the system does not show the sockets of a process, the report names it under `notChecked`.
   Without `/proc` (Windows, macOS) only the CPU load of the instances of this host is watched, from the states
   `system.adapter.<instance>.cpu` that js-controller writes on every system; ports, connections and other processes
@@ -814,6 +816,11 @@ the last copy.
     ### **WORK IN PROGRESS**
 -->
 
+### 0.16.7 (2026-12-27)
+
+- (sadam6752-tech) Security check: a program that gets another TCP port from the system after every start (such as the player of Spotify Connect) is reported once and no longer after every restart
+- (sadam6752-tech) Security check: a program started through the dynamic loader is reported with its own name instead of `ld-linux-x86-64.so.2`
+
 ### 0.16.6 (2026-12-27)
 
 - (sadam6752-tech) Security check: an adapter updated within a day after its new version was published is no longer reported as "not published on npm"; the list of versions is read again before that is reported
@@ -831,11 +838,6 @@ the last copy.
 
 - (sadam6752-tech) Security check: the changing ports of UDP clients (32768 to 60999, or the range set on the host) are no longer reported as new open ports; those already found are dropped
 - (sadam6752-tech) Security check: when the system does not show whose connections those of a process are, the report names the process under "not checked", and connections to ports of mining pools are found anyway
-
-### 0.16.2 (2026-12-26)
-
-- (sadam6752-tech) Security check: the cloud of Homematic IP (adapter hmip, port 8888) is no longer reported as a mining pool; other connections to such ports are one finding per process, network and port, so an accepted one stays accepted when the server changes
-- (sadam6752-tech) Security check: `0.0.1-security`, the empty placeholder npm publishes in place of a removed malicious package, is a note instead of a critical finding
 
 Older changes are listed in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 
