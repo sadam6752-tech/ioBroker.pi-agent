@@ -63,7 +63,7 @@
 	"Daily": "Ежедневно",
 	"Weekly": "Еженедельно",
 	"Automatic backups to keep": "Сколько автоматических копий хранить",
-	"In the storage folder, the oldest first; 0 = keep all. Backups made by hand and safety copies are never deleted.": "В папке хранилища, начиная с самых старых; 0 = хранить все. Ручные и страховочные копии никогда не удаляются.",
+	"In the storage folder, the oldest first; 0 = keep all. Backups made by hand and safety copies are never deleted; only of the copies before a library update the newest 2 are kept.": "В папке хранилища, начиная с самых старых; 0 = хранить все. Ручные и страховочные копии никогда не удаляются; только из копий перед обновлением библиотеки хранятся 2 самые новые.",
 	"Copy to an external server (SFTP)": "Копия на внешний сервер (SFTP)",
 	"Copy backups to an external server (SFTP)": "Копировать резервные копии на внешний сервер (SFTP)",
 	"Server address": "Адрес сервера",

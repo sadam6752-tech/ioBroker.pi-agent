@@ -22,11 +22,13 @@ const {
     isBackupName,
     sortBackupsNewestFirst,
     selectLocalBackupsToPrune,
+    selectUpgradeBackupsToPrune,
     backupLabel,
     createSnapshot,
     stageRestore,
     applyPendingRestore,
 } = require('../lib/backup');
+const PI_DURABLE_VERSION = String(require('@earendil-works/pi-durable/package.json').version);
 const { autoBackupDelay } = require('../lib/backup-schedule');
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'pi-agent-backup-'));
@@ -189,7 +191,62 @@ test('storeNeedsUpgradeBackup: only an existing store last opened by another (or
     assert.deepEqual(storeNeedsUpgradeBackup(dir, '1.8.0'), { backup: true, previous: '1.7.0' });
     assert.ok(isBackupName(backupName('preupgrade')));
     assert.match(backupLabel(backupName('preupgrade'), 1), /before library update/);
-    assert.deepEqual(selectLocalBackupsToPrune([backupName('preupgrade')], 1), [], 'never pruned');
+    assert.deepEqual(selectLocalBackupsToPrune([backupName('preupgrade')], 1), [], 'not counted as automatic');
+});
+
+const day = d => new Date(Date.UTC(2026, 11, d, 5, 0, 0));
+
+test('copies before a library update: all but the newest two are selected, nothing else', () => {
+    const copies = [2, 21, 18].map(d => backupName('preupgrade', day(d)));
+    const others = ['manual', 'auto', 'prerestore', 'prepurge'].map(kind => backupName(kind, day(1)));
+    assert.deepEqual(selectUpgradeBackupsToPrune([...copies, ...others, 'pi-agent-preupgrade-x.txt']), [
+        backupName('preupgrade', day(2)),
+    ]);
+    assert.deepEqual(selectUpgradeBackupsToPrune([...copies.slice(1), ...others]), []);
+    assert.deepEqual(selectUpgradeBackupsToPrune([]), []);
+});
+
+/** The backup folder after earlier versions: three copies before library updates and one of every other kind. */
+function collected() {
+    const names = [2, 18, 21].map(d => backupName('preupgrade', day(d)));
+    names.push(...['manual', 'auto', 'prerestore', 'prepurge'].map(kind => backupName(kind, day(1))));
+    return Object.fromEntries(names.map(name => [`${STORAGE}/${BACKUP_DIR}/${name}`, Buffer.from('copy')]));
+}
+
+test('older copies before a library update are deleted at the start, without a library update', async () => {
+    const f = await faux();
+    const files = collected();
+    const { agent } = await startAgent({
+        dataDir: tmp(),
+        responses: [f.fauxAssistantMessage('hi')],
+        onCreated: created => (created.files = { ...files }),
+    });
+    const gone = `${STORAGE}/${BACKUP_DIR}/${backupName('preupgrade', day(2))}`;
+    assert.deepEqual(
+        Object.keys(agent.files).sort(),
+        Object.keys(files)
+            .filter(k => k !== gone)
+            .sort(),
+        'only the oldest copy goes; backups by hand, automatic, before a restore and before deleting stay',
+    );
+    assert.ok(agent.logs.some(([, msg]) => msg.includes('Old backup from before a library update deleted')));
+    await stopAgent(agent);
+});
+
+test('a start that cannot open the store deletes no copy from before a library update', async () => {
+    const f = await faux();
+    const dataDir = tmp();
+    fs.writeFileSync(path.join(dataDir, 'session.sqlite'), 'not a database');
+    recordStoreVersion(dataDir, PI_DURABLE_VERSION); // no new copy, the failure is in opening the store
+    const files = collected();
+    const { agent } = await startAgent({
+        dataDir,
+        responses: [f.fauxAssistantMessage('hi')],
+        onCreated: created => (created.files = { ...files }),
+    });
+    assert.ok(agent.logs.some(([, msg]) => msg.includes('Start failed')));
+    assert.deepEqual(Object.keys(agent.files).sort(), Object.keys(files).sort());
+    await stopAgent(agent);
 });
 
 test('first start with another Pi Durable version: the store is saved once before it is opened', async () => {

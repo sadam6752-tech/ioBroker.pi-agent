@@ -63,7 +63,7 @@
 	"Daily": "Dagelijks",
 	"Weekly": "Wekelijks",
 	"Automatic backups to keep": "Te bewaren automatische back-ups",
-	"In the storage folder, the oldest first; 0 = keep all. Backups made by hand and safety copies are never deleted.": "In de opslagmap, de oudste eerst; 0 = alles bewaren. Handmatige back-ups en veiligheidskopieën worden nooit verwijderd.",
+	"In the storage folder, the oldest first; 0 = keep all. Backups made by hand and safety copies are never deleted; only of the copies before a library update the newest 2 are kept.": "In de opslagmap, de oudste eerst; 0 = alles bewaren. Handmatige back-ups en veiligheidskopieën worden nooit verwijderd; alleen van de kopieën vóór een bibliotheekupdate blijven de nieuwste 2 bewaard.",
 	"Copy to an external server (SFTP)": "Kopie naar een externe server (SFTP)",
 	"Copy backups to an external server (SFTP)": "Back-ups naar een externe server kopiëren (SFTP)",
 	"Server address": "Serveradres",

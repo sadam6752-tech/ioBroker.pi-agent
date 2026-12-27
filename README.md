@@ -788,14 +788,16 @@ contain. The tab **Backup** saves them where it does:
   backups take this folder along. The agent goes on working while the copy is made.
 - **Automatic backup**: daily (default) or weekly, counted from the last backup, also after a restart; a backup that
   is due runs five minutes after the start. "Automatic backups to keep" (default 7) deletes the oldest automatic
-  ones; backups made by hand and safety copies are never deleted.
+  ones; backups made by hand and safety copies are never deleted, except the older copies before a library update.
 - **Restore** replaces the conversations by the chosen backup and restarts the instance. The current conversations
   are saved first as a safety copy (`pi-agent-prerestore-….sqlite.gz`). Requests that were waiting are dropped.
 - **Before a library update**: the first start with another version of the store library (Pi Durable) saves the
-  conversations first (`pi-agent-preupgrade-….sqlite.gz`, never deleted automatically). Newer versions of the
+  conversations first (`pi-agent-preupgrade-….sqlite.gz`). Newer versions of the
   library may write the store in a format that older pi-agent versions cannot read; this copy is the way back. If
-  the copy fails, the store is not opened and the start is tried again at the next start.
-- **Copy to an external server (SFTP)**: every backup is also copied to another computer, e.g. a NAS, with the SFTP
+  the copy fails, the store is not opened and the start is tried again at the next start. The newest two of these
+  copies are kept; older ones are deleted at the start, after the store was opened successfully. They stay on the
+  ioBroker host and are not copied to the external server.
+- **Copy to an external server (SFTP)**: every backup made by hand or automatically is also copied to another computer, e.g. a NAS, with the SFTP
   protocol itself (no mount, no sudo). The upload is written as `.part` and renamed when it is complete; the
   fingerprint of the server can be pinned. Use a user that may only write into the target directory. The file holds
   the full text of the conversations and is not encrypted on the server.
@@ -811,6 +813,10 @@ the last copy.
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### **WORK IN PROGRESS**
+
+- (sadam6752-tech) Only the newest two copies made before a library update (`pi-agent-preupgrade-….sqlite.gz`) are kept. Until now they were never deleted and made the ioBroker backup larger with every library update; older ones are deleted at the first start with this version, once the conversations have been opened
 
 ### 0.16.4 (2026-12-26)
 

@@ -63,7 +63,7 @@
 	"Daily": "每天",
 	"Weekly": "每周",
 	"Automatic backups to keep": "保留的自动备份数",
-	"In the storage folder, the oldest first; 0 = keep all. Backups made by hand and safety copies are never deleted.": "存储文件夹中，最旧的优先；0 = 全部保留。手动备份和安全副本永远不会被删除。",
+	"In the storage folder, the oldest first; 0 = keep all. Backups made by hand and safety copies are never deleted; only of the copies before a library update the newest 2 are kept.": "存储文件夹中，最旧的优先；0 = 全部保留。手动备份和安全副本永远不会被删除；只有库更新前的副本仅保留最新的 2 份。",
 	"Copy to an external server (SFTP)": "复制到外部服务器（SFTP）",
 	"Copy backups to an external server (SFTP)": "将备份复制到外部服务器（SFTP）",
 	"Server address": "服务器地址",

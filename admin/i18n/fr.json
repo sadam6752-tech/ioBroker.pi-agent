@@ -63,7 +63,7 @@
 	"Daily": "Quotidienne",
 	"Weekly": "Hebdomadaire",
 	"Automatic backups to keep": "Sauvegardes automatiques à conserver",
-	"In the storage folder, the oldest first; 0 = keep all. Backups made by hand and safety copies are never deleted.": "Dans le dossier de stockage, les plus anciennes en premier ; 0 = tout conserver. Les sauvegardes manuelles et les copies de sécurité ne sont jamais supprimées.",
+	"In the storage folder, the oldest first; 0 = keep all. Backups made by hand and safety copies are never deleted; only of the copies before a library update the newest 2 are kept.": "Dans le dossier de stockage, les plus anciennes en premier ; 0 = tout conserver. Les sauvegardes manuelles et les copies de sécurité ne sont jamais supprimées ; seules les copies faites avant une mise à jour de la bibliothèque sont limitées aux 2 plus récentes.",
 	"Copy to an external server (SFTP)": "Copie vers un serveur externe (SFTP)",
 	"Copy backups to an external server (SFTP)": "Copier les sauvegardes vers un serveur externe (SFTP)",
 	"Server address": "Adresse du serveur",

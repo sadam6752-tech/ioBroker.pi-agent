@@ -28,6 +28,7 @@ const {
     isBackupName,
     sortBackupsNewestFirst,
     selectLocalBackupsToPrune,
+    selectUpgradeBackupsToPrune,
     backupLabel,
     createSnapshot,
     stageRestore,
@@ -627,6 +628,8 @@ class PiAgent extends utils.Adapter {
             // an update of pi-agent itself restarted the instance: tell the chat that asked for it
             await this.reportSelfUpdate();
             await this.scheduleAutoBackup();
+            // only now: the store is open, so the older copies are not needed to repair a failed update
+            await this.pruneUpgradeBackups();
             this.scheduleSecurityCheck();
             this.scheduleSuggestions();
             this.startBehaviourWatch();
@@ -2493,10 +2496,29 @@ class PiAgent extends utils.Adapter {
     /** Delete the oldest automatic backups in the storage folder beyond `backupKeep`. */
     async pruneStoredBackups() {
         const names = (await this.listStoredBackups()).map(b => b.name);
-        for (const old of selectLocalBackupsToPrune(names, this.config.backupKeep)) {
+        await this.deleteStoredBackups(selectLocalBackupsToPrune(names, this.config.backupKeep), 'automatic backup');
+    }
+
+    /**
+     * Delete all but the newest copies made before a library update. Runs at every start after the store was opened,
+     * so the copies collected by earlier versions go too, without waiting for the next library update.
+     */
+    async pruneUpgradeBackups() {
+        const names = (await this.listStoredBackups()).map(b => b.name);
+        await this.deleteStoredBackups(selectUpgradeBackupsToPrune(names), 'backup from before a library update');
+    }
+
+    /**
+     * Delete backups in the storage folder; a failure is logged and tried again the next time.
+     *
+     * @param {string[]} names file names
+     * @param {string} what kind of the backups, for the log
+     */
+    async deleteStoredBackups(names, what) {
+        for (const old of names) {
             try {
                 await this.delFileAsync(this.storageId(), `${BACKUP_DIR}/${old}`);
-                this.log.info(`Old automatic backup deleted: ${old}`);
+                this.log.info(`Old ${what} deleted: ${old}`);
             } catch (e) {
                 this.log.warn(`Cannot delete the old backup ${old}: ${e.message}`);
             }

@@ -1089,7 +1089,7 @@
                 "backupKeep": {
                     "type": "number",
                     "label": "Automatic backups to keep",
-                    "help": "In the storage folder, the oldest first; 0 = keep all. Backups made by hand and safety copies are never deleted.",
+                    "help": "In the storage folder, the oldest first; 0 = keep all. Backups made by hand and safety copies are never deleted; only of the copies before a library update the newest 2 are kept.",
                     "min": 0,
                     "max": 1000,
                     "default": 7,
