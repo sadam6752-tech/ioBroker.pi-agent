@@ -814,6 +814,11 @@ the last copy.
     ### **WORK IN PROGRESS**
 -->
 
+### 0.16.6 (2026-12-27)
+
+- (sadam6752-tech) Security check: an adapter updated within a day after its new version was published is no longer reported as "not published on npm"; the list of versions is read again before that is reported
+- (sadam6752-tech) The SFTP library ssh2 is updated to 2.0.0 and @iobroker/adapter-core to 3.5.0
+
 ### 0.16.5 (2026-12-27)
 
 - (sadam6752-tech) Only the newest two copies made before a library update (`pi-agent-preupgrade-….sqlite.gz`) are kept. Until now they were never deleted and made the ioBroker backup larger with every library update; older ones are deleted at the first start with this version, once the conversations have been opened
@@ -831,10 +836,6 @@ the last copy.
 
 - (sadam6752-tech) Security check: the cloud of Homematic IP (adapter hmip, port 8888) is no longer reported as a mining pool; other connections to such ports are one finding per process, network and port, so an accepted one stays accepted when the server changes
 - (sadam6752-tech) Security check: `0.0.1-security`, the empty placeholder npm publishes in place of a removed malicious package, is a note instead of a critical finding
-
-### 0.16.1 (2026-12-26)
-
-- (GermanBluefox) New column "In jobs without confirmation" in the write permissions: background jobs may write these states without asking, also a job that reports only by voice. Off by default
 
 Older changes are listed in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 

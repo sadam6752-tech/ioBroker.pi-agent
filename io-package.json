@@ -1,8 +1,21 @@
 {
 	"common": {
 		"name": "pi-agent",
-		"version": "0.16.5",
+		"version": "0.16.6",
 		"news": {
+			"0.16.6": {
+				"en": "Security check: no false alarm any more that a version is not on npm when an adapter is updated shortly after its release; ssh2 2.0.0 for the copy over SFTP",
+				"de": "Sicherheitsprüfung: kein Fehlalarm mehr, dass eine Version nicht auf npm ist, wenn ein Adapter kurz nach seiner Veröffentlichung aktualisiert wird; ssh2 2.0.0 für die Kopie per SFTP",
+				"ru": "Проверка безопасности: больше нет ложной тревоги о том, что версии нет в npm, если адаптер обновлён вскоре после её выхода; ssh2 2.0.0 для копии по SFTP",
+				"pt": "Verificação de segurança: já não há falso alarme de que uma versão não está no npm quando um adaptador é atualizado pouco depois do lançamento; ssh2 2.0.0 para a cópia por SFTP",
+				"nl": "Beveiligingscontrole: geen vals alarm meer dat een versie niet op npm staat als een adapter kort na de publicatie wordt bijgewerkt; ssh2 2.0.0 voor de kopie via SFTP",
+				"fr": "Vérification de sécurité : plus de fausse alerte indiquant qu'une version n'est pas sur npm quand un adaptateur est mis à jour peu après sa publication ; ssh2 2.0.0 pour la copie par SFTP",
+				"it": "Controllo di sicurezza: nessun falso allarme su una versione assente da npm quando un adattatore viene aggiornato poco dopo la pubblicazione; ssh2 2.0.0 per la copia via SFTP",
+				"es": "Comprobación de seguridad: ya no hay falsa alarma de que una versión no está en npm cuando un adaptador se actualiza poco después de publicarse; ssh2 2.0.0 para la copia por SFTP",
+				"pl": "Sprawdzenie bezpieczeństwa: koniec fałszywego alarmu, że wersji nie ma w npm, gdy adapter zaktualizowano krótko po jej wydaniu; ssh2 2.0.0 do kopii przez SFTP",
+				"uk": "Перевірка безпеки: більше немає хибної тривоги про те, що версії немає в npm, якщо адаптер оновлено невдовзі після її виходу; ssh2 2.0.0 для копії через SFTP",
+				"zh-cn": "安全检查：适配器在新版本发布后不久更新时，不再误报该版本不在 npm 上；SFTP 复制使用 ssh2 2.0.0"
+			},
 			"0.16.5": {
 				"en": "Only the newest two backups made before a library update are kept; older ones are deleted at the start, so the ioBroker backup no longer grows with every library update",
 				"de": "Von den Sicherungen vor einem Bibliotheks-Update bleiben nur die neuesten zwei; ältere werden beim Start gelöscht, damit das ioBroker-Backup nicht mehr mit jedem Bibliotheks-Update wächst",
@@ -80,19 +93,6 @@
 				"pl": "Nowość, domyślnie wyłączona: raport o Twoich nawykach z ioBroker.recorder i propozycje na ich podstawie w komunikatorze, obliczane na Twoim hoście bez modelu językowego. Sprawdzenie bezpieczeństwa: logowanie, HTTPS i Node.js sprawdza strona „Zdrowie” w adminie (8.4 lub nowszy). Naprawiono: „on” dla przełącznika zapisywano jako false, zapytania tracone po drugim restarcie, zadania z interwałem",
 				"uk": "Нове, типово вимкнено: звіт про ваші звички за даними ioBroker.recorder і пропозиції на їх основі в месенджері, розрахунок на вашому хості без мовної моделі. Перевірка безпеки: вхід, HTTPS і Node.js перевіряє сторінка «Здоров’я» в admin (з версії 8.4). Виправлено: «on» для вимикача записувалося як false, запити губилися після другого перезапуску, завдання з інтервалом",
 				"zh-cn": "新功能，默认关闭：根据 ioBroker.recorder 生成您的习惯报告，并在聊天软件中给出建议，全部在您的主机上计算，不使用语言模型。安全检查：登录、HTTPS 和 Node.js 改由 admin（8.4 或更高版本）的“健康”页面检查。修复：开关的“on”被写成 false、第二次重启后请求丢失、带间隔的任务"
-			},
-			"0.15.6": {
-				"en": "sendTo \"ask\" takes \"once: true\": the conversation starts anew, without the earlier questions in the history (e.g. for the summaries on the page \"Health\" of admin)",
-				"de": "sendTo \"ask\" kennt \"once: true\": Die Unterhaltung beginnt neu, ohne die früheren Fragen im Verlauf (z. B. für die Zusammenfassungen auf der Seite \"Health\" des Admin)",
-				"ru": "sendTo \"ask\" принимает \"once: true\": беседа начинается заново, без прежних вопросов в истории (например, для сводок на странице \"Health\" в admin)",
-				"pt": "sendTo \"ask\" aceita \"once: true\": a conversa começa de novo, sem as perguntas anteriores no histórico (por exemplo, para os resumos na página \"Health\" do admin)",
-				"nl": "sendTo \"ask\" kent \"once: true\": het gesprek begint opnieuw, zonder de eerdere vragen in de geschiedenis (bijv. voor de samenvattingen op de pagina \"Health\" van admin)",
-				"fr": "sendTo \"ask\" accepte \"once: true\" : la conversation recommence à zéro, sans les questions précédentes dans l'historique (par exemple pour les résumés de la page \"Health\" d'admin)",
-				"it": "sendTo \"ask\" accetta \"once: true\": la conversazione ricomincia da capo, senza le domande precedenti nella cronologia (ad esempio per i riepiloghi della pagina \"Health\" di admin)",
-				"es": "sendTo \"ask\" admite \"once: true\": la conversación empieza de nuevo, sin las preguntas anteriores en el historial (por ejemplo, para los resúmenes de la página \"Health\" de admin)",
-				"pl": "sendTo \"ask\" przyjmuje \"once: true\": rozmowa zaczyna się od nowa, bez wcześniejszych pytań w historii (np. dla podsumowań na stronie \"Health\" w adminie)",
-				"uk": "sendTo \"ask\" приймає \"once: true\": розмова починається заново, без попередніх запитань в історії (наприклад, для зведень на сторінці \"Health\" в admin)",
-				"zh-cn": "sendTo \"ask\" 支持 \"once: true\"：对话重新开始，历史记录中不含之前的问题（例如用于 admin \"Health\" 页面的摘要）"
 			}
 		},
 		"titleLang": {

@@ -307,6 +307,51 @@ test('a repeated check gives the same result and asks the network only once a da
     assert.equal(net.calls.length, asked, 'the second check is answered from the cache');
 });
 
+test('an adapter updated to a version published after the list was read is not reported; a missing one is', async () => {
+    const { check, net, root, data } = setup();
+    await check.run('full'); // the list of versions is read and kept for a day
+    let published = ['1.0.0'];
+    let npmDown = false;
+    const asked = [];
+    const fetchImpl = async (url, init) => {
+        if (url !== 'https://registry.npmjs.org/iobroker.telegram') {
+            return net.fetchImpl(url, init);
+        }
+        asked.push(url);
+        if (npmDown) {
+            throw new Error('getaddrinfo ENOTFOUND registry.npmjs.org');
+        }
+        return {
+            ok: true,
+            status: 200,
+            json: async () => ({ versions: Object.fromEntries(published.map(v => [v, {}])) }),
+        };
+    };
+    const updated = createSecurityCheck(fakeAdapter({ versions: { telegram: '1.0.1' } }), {
+        rootDir: root,
+        dataDir: () => data,
+        osv: () => true,
+        fetchImpl,
+        now: () => NOW + 3_600_000,
+        processInfo: { uid: 1000 },
+    });
+    const missing = result => result.findings.filter(f => f.id === 'version-not-on-npm').map(f => f.package);
+
+    npmDown = true;
+    const offline = await updated.run('full');
+    assert.deepEqual(missing(offline), [], 'the old list proves nothing');
+    assert.ok(offline.notChecked.some(n => /^npm: .*telegram/.test(n)));
+
+    npmDown = false;
+    assert.deepEqual(missing(await updated.run('full')), ['iobroker.telegram'], 'really not on npm');
+
+    published = ['1.0.0', '1.0.1'];
+    assert.deepEqual(missing(await updated.run('full')), [], 'published since the list was read');
+    const count = asked.length;
+    await updated.run('full');
+    assert.equal(asked.length, count, 'the current list is kept again');
+});
+
 test('quick uses no network; OSV switched off is named', async () => {
     const quick = setup();
     const result = await quick.check.run('quick');

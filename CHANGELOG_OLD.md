@@ -1,5 +1,9 @@
 # Older Changelog
 
+### 0.16.1 (2026-12-26)
+
+- (GermanBluefox) New column "In jobs without confirmation" in the write permissions: background jobs may write these states without asking, also a job that reports only by voice. Off by default
+
 ### 0.16.0 (2026-12-23)
 
 - (sadam6752-tech) New, off by default: "What are my habits?" in a messenger or the admin chat sends a report of what is switched by hand at about the same time on most days, and of the values of scripts you regularly correct, computed from ioBroker.recorder on your host, without the language model
