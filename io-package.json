@@ -1,8 +1,21 @@
 {
 	"common": {
 		"name": "pi-agent",
-		"version": "0.16.4",
+		"version": "0.16.5",
 		"news": {
+			"0.16.5": {
+				"en": "Only the newest two backups made before a library update are kept; older ones are deleted at the start, so the ioBroker backup no longer grows with every library update",
+				"de": "Von den Sicherungen vor einem Bibliotheks-Update bleiben nur die neuesten zwei; ältere werden beim Start gelöscht, damit das ioBroker-Backup nicht mehr mit jedem Bibliotheks-Update wächst",
+				"ru": "Из резервных копий перед обновлением библиотек хранятся только две самые новые; более старые удаляются при запуске, поэтому резервная копия ioBroker больше не растёт с каждым обновлением библиотек",
+				"pt": "Das cópias feitas antes de uma atualização da biblioteca são mantidas apenas as duas mais recentes; as mais antigas são apagadas no arranque, pelo que o backup do ioBroker já não cresce com cada atualização",
+				"nl": "Van de back-ups vóór een bibliotheekupdate blijven alleen de nieuwste twee bewaard; oudere worden bij het starten verwijderd, zodat de ioBroker-back-up niet meer met elke bibliotheekupdate groeit",
+				"fr": "Seules les deux sauvegardes les plus récentes faites avant une mise à jour de la bibliothèque sont conservées ; les plus anciennes sont supprimées au démarrage, la sauvegarde ioBroker ne grossit donc plus à chaque mise à jour",
+				"it": "Dei backup fatti prima di un aggiornamento della libreria restano solo i due più recenti; i più vecchi vengono eliminati all'avvio, così il backup di ioBroker non cresce più a ogni aggiornamento",
+				"es": "De las copias previas a una actualización de la biblioteca solo se conservan las dos más recientes; las más antiguas se eliminan al iniciar, así la copia de ioBroker ya no crece con cada actualización",
+				"pl": "Z kopii sprzed aktualizacji biblioteki zachowywane są tylko dwie najnowsze; starsze są usuwane przy starcie, dzięki czemu kopia ioBroker nie rośnie już z każdą aktualizacją biblioteki",
+				"uk": "З резервних копій перед оновленням бібліотек зберігаються лише дві найновіші; старіші видаляються під час запуску, тому резервна копія ioBroker більше не зростає з кожним оновленням бібліотек",
+				"zh-cn": "库更新前的备份仅保留最新的两份；较旧的会在启动时删除，因此 ioBroker 备份不再随每次库更新而增大"
+			},
 			"0.16.4": {
 				"en": "Security check: on a host without package-lock.json the packages were not checked; now the list npm keeps in node_modules is used, so vulnerable versions there can be reported for the first time",
 				"de": "Sicherheitsprüfung: Auf einem Host ohne package-lock.json wurden die Pakete nicht geprüft; jetzt wird die Liste genutzt, die npm in node_modules führt, daher können anfällige Versionen dort zum ersten Mal gemeldet werden",
@@ -80,19 +93,6 @@
 				"pl": "sendTo \"ask\" przyjmuje \"once: true\": rozmowa zaczyna się od nowa, bez wcześniejszych pytań w historii (np. dla podsumowań na stronie \"Health\" w adminie)",
 				"uk": "sendTo \"ask\" приймає \"once: true\": розмова починається заново, без попередніх запитань в історії (наприклад, для зведень на сторінці \"Health\" в admin)",
 				"zh-cn": "sendTo \"ask\" 支持 \"once: true\"：对话重新开始，历史记录中不含之前的问题（例如用于 admin \"Health\" 页面的摘要）"
-			},
-			"0.15.5": {
-				"en": "The pi libraries are updated to 1.10.0. 0.15.4 and older cannot continue the conversations after that; at the first start the conversations are saved as pi-agent-preupgrade-….sqlite.gz, to go back install 0.15.4 and restore this copy. Code mode: shorter instructions for the model",
-				"de": "Die pi-Bibliotheken sind auf 1.10.0 aktualisiert. 0.15.4 und älter können die Unterhaltungen danach nicht fortsetzen; beim ersten Start werden die Unterhaltungen als pi-agent-preupgrade-….sqlite.gz gesichert, zurück geht es mit 0.15.4 und dem Wiederherstellen dieser Kopie. Code-Modus: kürzere Anweisungen für das Modell",
-				"ru": "Библиотеки pi обновлены до 1.10.0. 0.15.4 и старше после этого не могут продолжать беседы; при первом запуске беседы сохраняются как pi-agent-preupgrade-….sqlite.gz, для возврата установите 0.15.4 и восстановите эту копию. Режим кода: более короткие инструкции для модели",
-				"pt": "As bibliotecas pi foram atualizadas para 1.10.0. A 0.15.4 e anteriores não conseguem continuar as conversas depois disso; no primeiro arranque as conversas são guardadas como pi-agent-preupgrade-….sqlite.gz, para voltar instale a 0.15.4 e restaure esta cópia. Modo de código: instruções mais curtas para o modelo",
-				"nl": "De pi-bibliotheken zijn bijgewerkt naar 1.10.0. 0.15.4 en ouder kunnen de gesprekken daarna niet voortzetten; bij de eerste start worden de gesprekken bewaard als pi-agent-preupgrade-….sqlite.gz, om terug te gaan installeer 0.15.4 en zet deze kopie terug. Codemodus: kortere instructies voor het model",
-				"fr": "Les bibliothèques pi passent en 1.10.0. La 0.15.4 et les versions antérieures ne peuvent plus poursuivre les discussions ensuite ; au premier démarrage les discussions sont sauvegardées sous pi-agent-preupgrade-….sqlite.gz, pour revenir installez la 0.15.4 et restaurez cette copie. Mode code : instructions plus courtes pour le modèle",
-				"it": "Le librerie pi sono aggiornate a 1.10.0. La 0.15.4 e precedenti non possono poi continuare le conversazioni; al primo avvio le conversazioni vengono salvate come pi-agent-preupgrade-….sqlite.gz, per tornare indietro installare la 0.15.4 e ripristinare questa copia. Modalità codice: istruzioni più brevi per il modello",
-				"es": "Las bibliotecas pi se actualizan a 1.10.0. La 0.15.4 y anteriores no pueden continuar las conversaciones después; en el primer arranque las conversaciones se guardan como pi-agent-preupgrade-….sqlite.gz, para volver instale la 0.15.4 y restaure esta copia. Modo de código: instrucciones más cortas para el modelo",
-				"pl": "Biblioteki pi zaktualizowano do 1.10.0. 0.15.4 i starsze nie mogą potem kontynuować rozmów; przy pierwszym uruchomieniu rozmowy są zapisywane jako pi-agent-preupgrade-….sqlite.gz, aby wrócić, zainstaluj 0.15.4 i przywróć tę kopię. Tryb kodu: krótsze instrukcje dla modelu",
-				"uk": "Бібліотеки pi оновлено до 1.10.0. 0.15.4 і старіші після цього не можуть продовжувати розмови; під час першого запуску розмови зберігаються як pi-agent-preupgrade-….sqlite.gz, щоб повернутися, встановіть 0.15.4 і відновіть цю копію. Режим коду: коротші інструкції для моделі",
-				"zh-cn": "pi 库更新到 1.10.0。此后 0.15.4 及更早版本无法继续这些对话；首次启动时对话会保存为 pi-agent-preupgrade-….sqlite.gz，要回退请安装 0.15.4 并恢复此备份。代码模式：给模型的说明更短"
 			}
 		},
 		"titleLang": {

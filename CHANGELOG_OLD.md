@@ -1,5 +1,17 @@
 # Older Changelog
 
+### 0.16.0 (2026-12-23)
+
+- (sadam6752-tech) New, off by default: "What are my habits?" in a messenger or the admin chat sends a report of what is switched by hand at about the same time on most days, and of the values of scripts you regularly correct, computed from ioBroker.recorder on your host, without the language model
+- (sadam6752-tech) New, off by default: suggestions from the habits in the messenger, with a check against the past days, two buttons and a limit per week; nothing is switched or created
+- (sadam6752-tech) Fixed: a request that arrived while the instance started was not continued when the instance was restarted again before the answer
+- (sadam6752-tech) Fixed: "on", "1" or "yes" for a switch was written as `false`; an unclear value is now refused
+- (sadam6752-tech) Fixed: a job with an interval started its interval anew at every restart before its first run
+- (sadam6752-tech) Security check: a second change of the same package is reported again, also after the first one was accepted; a check without network or while npm installs something no longer forgets what was seen and accepted. Accepted "changed files" findings are shown once more after the update
+- (sadam6752-tech) Security check: logins, HTTPS and the Node.js version are no longer checked here, the page "Health" of admin (8.4 or newer) does that; without that page the report names them as not checked
+- (sadam6752-tech) An unexpected error in the background goes to the log instead of stopping the instance; an unreadable `telegram.chats` no longer prevents the start
+- (sadam6752-tech) `house_events` names the script that switched something
+
 ### 0.15.6 (2026-12-22)
 
 - (GermanBluefox) `sendTo` "ask" takes `once: true`: the conversation starts anew, without the earlier questions in the history
